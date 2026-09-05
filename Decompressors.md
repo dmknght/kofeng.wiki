@@ -145,6 +145,24 @@ filter is part of getting to the bytes a signature was written against.
 `ovba.c` is the compression used inside Office VBA storages. Small, specific, and
 the only way to reach macro source without it being someone else's library.
 
+## zlib framing
+
+`KOF_UNP_ZLIB` is not a sixth codec. RFC 1950 is RFC 1951 with a two-byte header
+and an Adler-32 trailer, so the host validates the header, moves the window past
+it, and runs the same inflate. The trailer needs no handling: inflate stops at
+its own end-of-stream marker and never reads it.
+
+A stream that fails the header check is decoded from its **first** byte as raw
+DEFLATE — which is what a producer that emitted RFC 1951 under a zlib name
+meant. That is why a caller who cannot tell the two apart names this method and
+is right either way, and it is what a PDF's `/FlateDecode` needs, being zlib in
+most documents and raw DEFLATE in a few.
+
+It lives in the host rather than in the PDF module for the reason this page
+opens with: **standard and shared belongs here.** The first module to meet zlib
+had open-coded the two-byte check, which is one copy away from every later one
+getting it subtly different.
+
 ## What this set does not include
 
 There is no bzip2, no Zstandard, no Brotli. An object needing one of those is

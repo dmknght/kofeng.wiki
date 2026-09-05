@@ -155,7 +155,7 @@ there, as hex text rather than bytes.
 | `KOF_SCAN_PDF_HEADER` | `%PDF-` and the version | Version-specific tricks |
 | `KOF_SCAN_PDF_OBJECTS` | Object definitions outside streams | `/JavaScript`, `/OpenAction`, `/Launch` |
 | `KOF_SCAN_PDF_STREAM_PLAIN` | Uncompressed stream content | Searchable as it is |
-| `KOF_SCAN_PDF_STREAM_PACKED` | Compressed stream content | **Searching it raw finds nothing** |
+| `KOF_SCAN_PDF_STREAM_PACKED` | Compressed stream content | **Searching it raw finds nothing** — scope the rule to the child the unpacker produces instead |
 | `KOF_SCAN_PDF_UNCLAIMED` | Everything else | Appended data, incremental-update leftovers |
 
 ---
