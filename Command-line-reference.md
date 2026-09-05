@@ -132,7 +132,7 @@ How to read it:
 * **presence ... indexed** is how much data was indexed to make that possible.
   It is `0.00 MB` here on purpose — building the index is only worth it above a
   threshold in the number of patterns, and below it the engine does not build
-  one. [[Matching engine|Matching-engine]] explains the threshold and how it was
+  one. [[String matching engine|String-matching-engine]] explains the threshold and how it was
   chosen.
 
 If `ran` is close to `considered`, your modules are declaring preconditions too

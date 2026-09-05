@@ -61,7 +61,7 @@ its modules' preconditions, so the engine can dismiss an entire pack — every
 module in it — by one comparison against the object in hand, without entering
 the pack at all. A PE-only object never touches `sigs-elf-x64.ksig`. See
 [[Database format|Database-format]] for the header, and
-[[Matching engine|Matching-engine]] for how the same idea is applied again
+[[String matching engine|String-matching-engine]] for how the same idea is applied again
 inside a pack.
 
 `--db` accepts either the directory or a single `.ksig` file.

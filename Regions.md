@@ -338,7 +338,7 @@ That is safe by construction: naming one requires including that format's header
 and **the build rejects a module that includes a format header without declaring
 that format as its target**. The collision cannot be reached by accident.
 
-This is the same technique the subtype field uses — see [[Object model|Object-model]].
+This is the same technique the subtype field uses — see [[Scan objects|Scan-objects]].
 
 ## Absent is normal
 
@@ -386,4 +386,4 @@ bytes go back together in. Sorting them would corrupt the stream.
 
 ## Next
 
-[[Viewer tour|Viewer-tour]] — seeing all of this on a real file.
+[[Markers]] — the bytes a rule actually looks for.

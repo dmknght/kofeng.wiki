@@ -20,15 +20,33 @@ measured to justify it.
 **I want to scan something.**
 [[Overview]] → [[Build and run|Build-and-run]] → [[Reading results|Reading-results]]
 
+**I want to write a detection.**
+Read the four short pages under *What a signature is* — they are the vocabulary
+everything else uses:
+
+1. [[Scan objects|Scan-objects]] — a file is a *tree* of
+   objects, and the one you want is often not the file
+2. [[Regions]] — what a byte *is*, and why that changes between packing layers
+3. [[Markers]] — the bytes a rule looks for, and how they are compared
+4. [[Conditions]] — turning markers into a claim
+
+Then [[Meet kofviewer|Viewer-tour]] and work through the walkthroughs in order:
+
+| | |
+|---|---|
+| [[1. A basic sample\|Generating-a-signature]] | the whole loop, end to end |
+| [[2. A packed sample\|Packed-sample]] | which layer the rule belongs on |
+| [[3. A sample with shellcode\|Shellcode-signatures]] | a payload carried in a variable |
+| [[4. A sample the emulator opened\|Emulator-recovered-objects]] | when nothing static can open it |
+
 **I want to understand the engine.**
 [[Architecture]] is the map. Every page under *Inside the engine* follows the
 same shape: the problem, the algorithm, the alternatives that were measured and
 rejected, and the cost.
 
-**I want to write a detection.**
-Start with [[Regions]] — it explains how an object is divided, which is the
-vocabulary everything else uses. Then [[Viewer tour|Viewer-tour]] to build one
-without writing C, or [[Module anatomy|Module-anatomy]] to write one by hand.
+**I want to write a module by hand.**
+[[Module anatomy|Module-anatomy]] — for heuristics, unpackers, and anything
+needing logic between the searches.
 
 ---
 

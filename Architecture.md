@@ -65,7 +65,7 @@ Each stage exists to keep the next one from running.
    [[Command line reference|Command-line-reference]] for how to measure it on
    your own database.
 5. **Presence prefilter** — for modules that survived, cheap evidence that their
-   strings could not possibly be present. See [[Matching engine|Matching-engine]].
+   strings could not possibly be present. See [[String matching engine|String-matching-engine]].
 6. **Run** — the module executes. This is the only place a module is ever
    entered, and it takes bytes, never a path.
 7. **Unpack** — unpacker modules produce children, which re-enter at step 1.
@@ -142,7 +142,7 @@ printed finding. Nothing opens it, joins it to a path, or compares it.
 | Directory | Responsibility | Page |
 |---|---|---|
 | `kofparsers/` | Sniff, parse, region vocabulary, anomalies | [Parsers and formats](Parsers-and-formats) |
-| `kofmatchers/` | Pattern search, presence set, compiled hex programs | [Matching engine](Matching-engine) |
+| `kofmatchers/` | Pattern search, presence set, compiled hex programs | [String matching engine](String-matching-engine) |
 | `kofscanners/` | The scan loop, object context, object sources | this page |
 | `kofunpack/` | ELF/PE reconstruction, embedded objects, emulator-driven unpacking | [[Unpackers]] |
 | `kofdecomp/` | Codecs: inflate, LZMA, NRV2, PPMd, BCJ, RAR3/5 | [[Decompressors]] |
@@ -154,4 +154,7 @@ printed finding. Nothing opens it, joins it to a path, or compares it.
 
 ## Next
 
-[[Object model|Object-model]] — what an object is and how it is addressed.
+[[Parsers and formats|Parsers-and-formats]] — how an object gets its identity.
+
+For what an *object* is in the first place, see
+[[Scan objects|Scan-objects]].

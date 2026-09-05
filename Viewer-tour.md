@@ -163,11 +163,17 @@ actually loaded, and the database's from the packs.
 1. Open a sample with a database loaded.
 2. Read the object tree — find the object that is actually the malware, which is
    often not the file.
-3. Read Regions and Anomalies to understand what the engine sees.
-4. Mark the byte runs that identify it → [[Markers]].
-5. Group them into conditions and generate the module →
-   [[Generating a signature|Generating-a-signature]].
+3. Read the Dashboard: Regions tells you where a marker can live, Anomalies tells
+   you what the parser found wrong.
+4. Mark the byte runs that identify it — see [[Markers]].
+5. Group them into conditions — see [[Conditions]].
+6. Generate the module and build it into a database.
 
 ## Next
 
-[[Markers]].
+The walkthroughs, in order:
+
+* [[1. A basic sample|Generating-a-signature]]
+* [[2. A packed sample|Packed-sample]]
+* [[3. A sample with shellcode|Shellcode-signatures]]
+* [[4. A sample the emulator opened|Emulator-recovered-objects]]

@@ -247,5 +247,7 @@ right order rather than a preference.
 
 ## Next
 
-[[Generating a signature|Generating-a-signature]] for the walkthrough, or
-[[Matchers and ranges|Matchers-and-ranges]] for the declaration syntax in full.
+[[Meet kofviewer|Viewer-tour]] — the tool that builds all of this for you.
+
+For the declaration syntax in full, see
+[[Matchers and ranges|Matchers-and-ranges]].

@@ -151,7 +151,7 @@ collide with one.
 
 ### Retuning the presence set for a small buffer
 
-The presence table described in [[Matching engine|Matching-engine]] is sized for
+The presence table described in [[String matching engine|String-matching-engine]] is sized for
 a whole file: 32 MB, and worth building above 140 patterns.
 
 A matcher over the symbol block wants **neither default**:

@@ -149,7 +149,7 @@ KOF_UNPACK_KIND(KOF_UNP_PACKER);
 
 A **container** holds files that were separately there — a zip, a tar. This
 produces one object out of one, which is what a **packer** does, and it is what
-makes the child count against the depth limit. See [[Object model|Object-model]].
+makes the child count against the depth limit. See [[Scan objects|Scan-objects]].
 
 ## Walkthrough: writing the payload rule
 

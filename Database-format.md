@@ -222,4 +222,5 @@ Two notes from writing that test, both instructive:
 
 ## Next
 
-[[Regions]] — the vocabulary a signature uses to say *where*.
+[[Scan objects|Scan-objects]] — the start of the signature
+authoring path.

@@ -59,7 +59,7 @@ write two calls and join them.
 
 `kof_find_str_multi` sums 0/1 terms, which is why each term is normalised to
 exactly 0 or 1 even though the host already returns that. See
-[[Matching engine|Matching-engine]] for why that normalisation is not redundant.
+[[String matching engine|String-matching-engine]] for why that normalisation is not redundant.
 
 ## Searching at a computed offset
 

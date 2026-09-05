@@ -1,4 +1,4 @@
-# Matching engine
+# String matching engine
 
 `libkofeng/kofmatchers/` — literal and compiled-hex search over the object under
 scan.

@@ -321,4 +321,4 @@ they start from.
 
 ## Next
 
-[[Module anatomy|Module-anatomy]].
+[[2. A packed sample|Packed-sample]] — where most real samples start.

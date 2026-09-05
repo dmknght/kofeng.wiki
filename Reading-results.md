@@ -149,7 +149,7 @@ ELF-x64/Heur:Truncated#s759   /samples/packed_binary//0//0
 ```
 
 `//0//0` is the second-level child of the first child. The separator is two
-slashes — see [[Object model|Object-model]] for why, and for
+slashes — see [[Scan objects|Scan-objects]] for why, and for
 `kof_obj_depth()` / `kof_obj_toplevel_len()`, which are the supported way to
 take such a path apart.
 

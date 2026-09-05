@@ -7,25 +7,26 @@
 
 ### Inside the engine
 * [[Architecture]]
-* [[Object model|Object-model]]
 * [[Parsers and formats|Parsers-and-formats]]
-* [[Matching engine|Matching-engine]]
+* [[String matching engine|String-matching-engine]]
 * [[Symbols and region search|Symbols-and-region-search]]
 * [[Decompressors]]
 * [[Disassembly and xref|Disassembly-and-xref]]
 * [[Emulator]]
 * [[Database format|Database-format]]
 
-### Creating signatures with kofviewer
+### What a signature is
+* [[Scan objects|Scan-objects]]
 * [[Regions]]
-* [[Viewer tour|Viewer-tour]]
 * [[Markers]]
 * [[Conditions]]
-* [[Generating a signature|Generating-a-signature]]
+* [[Meet kofviewer|Viewer-tour]]
 
-### Walkthroughs
-* [[Shellcode signatures|Shellcode-signatures]]
-* [[Objects the emulator recovered|Emulator-recovered-objects]]
+### Create a new signature
+* [[1. A basic sample|Generating-a-signature]]
+* [[2. A packed sample|Packed-sample]]
+* [[3. A sample with shellcode|Shellcode-signatures]]
+* [[4. A sample the emulator opened|Emulator-recovered-objects]]
 
 ### Writing modules in C
 * [[Module anatomy|Module-anatomy]]

@@ -57,7 +57,7 @@ Every node in that tree is scanned in its own right. A module that targets ELF
 never sees the ZIP; a module that targets the unpacked image never sees the
 packed one. The path (`//0//0`) is how a finding says *which* object it found.
 The separator is two slashes, not one, so that an object path can hold a
-filesystem path without ambiguity — see [[Object model|Object-model]].
+filesystem path without ambiguity — see [[Scan objects|Scan-objects]].
 
 This is why unpackers and parsers are first-class parts of the engine and not
 preprocessing: most detections in practice are on an object that did not exist

@@ -161,5 +161,5 @@ the signal something belongs in the row instead.
 
 ## Next
 
-[[Matching engine|Matching-engine]] — what happens to an object once it has an
+[[String matching engine|String-matching-engine]] — what happens to an object once it has an
 identity.

@@ -1,6 +1,9 @@
-# Object model
+# Scan objects
 
-An **object** is a run of bytes the engine can identify and scan. A file is an
+The engine does not scan *files*. It scans **objects**, and a file is only the
+first one.
+
+An object is a run of bytes the engine can identify and scan. A file is an
 object; so is each archive entry inside it, and so is whatever a packer module
 produced from one of those. Everything below the tool layer works on objects,
 never on paths.
@@ -172,4 +175,4 @@ survives exactly as long as something still points into it — and no longer.
 
 ## Next
 
-[[Parsers and formats|Parsers-and-formats]] — how an object gets its identity.
+[[Regions]] — the vocabulary for saying *where* inside an object.

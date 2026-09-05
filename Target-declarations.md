@@ -75,7 +75,7 @@ KOF_TARGET_SUBTYPE(KOF_ELF_REL);     /* relocatable objects only */
 The values come from the format header the module includes. **Naming one format's
 values while targeting another is refused at build time** — which is what makes
 the deliberate numeric collision between formats safe. See
-[[Object model|Object-model]].
+[[Scan objects|Scan-objects]].
 
 Absent means unconstrained, so every module written before this declaration
 existed keeps running against everything it used to.
