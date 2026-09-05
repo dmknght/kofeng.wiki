@@ -137,6 +137,59 @@ The entry name from the archive is carried as a **label**, sanitised to
 printable ASCII, and the only thing that ever consumes it is the text of a
 printed finding. Nothing opens it, joins it to a path, or compares it.
 
+## How deep the walk goes, and why it is not a number
+
+A fixed depth limit is wrong in both directions at once.
+
+* Twenty layers of a Meterpreter stager is twenty passes over roughly a
+  kilobyte. Measured: a twenty-deep chain of this engine's own XOR unwrapper is
+  21 objects and finishes instantly.
+* Twenty layers of a five-megabyte archive is a hundred megabytes of
+  decompression — which is exactly the shape a decompression bomb takes.
+
+Pick a number that allows the first and it permits the second; pick one that
+refuses the second and it truncates the first.
+
+So the allowance is derived from what a layer **costs**, which is the size of the
+object about to be opened:
+
+```
+allowed = CHAIN_BYTES / size, clamped to [CHAIN_MIN, CHAIN_MAX]
+```
+
+| Object size | Layers allowed | |
+|---|---|---|
+| 200 B | 64 | a stager encoded over and over |
+| 64 KB | 64 | still nothing |
+| 1 MB | 64 | |
+| 5 MB | 12 | an archive: roughly the ten to twenty a reader expects |
+| 16 MB | 4 | |
+| 64 MB+ | 4 | the floor |
+
+The floor matters as much as the ceiling: an object too large to descend far into
+still gets four levels, because refusing outright would hide a payload behind one
+big container.
+
+This bounds **layers, not bytes**. The produced-byte budget already bounds bytes
+tree-wide, and a second byte limit here would be the same rule written twice.
+Constants: `CHAIN_BYTES`, `CHAIN_MIN`, `CHAIN_MAX` in
+`libkofeng/kofscanners/scan.c`.
+
+**A layer left unopened is said so.** When a budget refuses a child, the object is
+marked *not fully examined* **before** its verdict goes out. Refusing in silence
+would report an object as examined when a layer of it was never looked at — the
+one failure the budgets exist to avoid.
+
+## Why the walk is iterative
+
+The scan of an object tree uses its own explicit stack, not recursion:
+
+1. **The depth is chosen by whoever built the file.** On the C stack, the failure
+   mode of a hostile input is a crash inside a library.
+2. **There is one parsed view per format per scanner.** A child parsed while its
+   parent's view was still live would overwrite it. The iterative walk keeps
+   exactly one view of each format in use at a time.
+
 ## Subsystem map
 
 | Directory | Responsibility | Page |

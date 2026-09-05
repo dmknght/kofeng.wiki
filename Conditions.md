@@ -157,14 +157,8 @@ if (m1 >= 3) ...
 else if (m1 >= 2) ...
 ```
 
-`uint8_t` because the value cannot exceed 16 — the count is a sum of 0/1 terms
-and a fold takes at most sixteen names. Measured rather than assumed: the same
-module came out 165 bytes with `uint32_t` and **159 with `uint8_t`**, the 8-bit
-form comparing in `%al` instead of loading and zero-extending.
-
-This is also why every term normalises to exactly 0 or 1. If a search ever
-returned some other non-zero, a count would silently become a sum of arbitrary
-values and your threshold would be wrong in a way no test would show.
+so a ladder of thresholds costs one pass, not one per rung. The count cannot
+exceed 16, because a search call takes at most sixteen names.
 
 ## What cannot be said, and what to do instead
 

@@ -146,6 +146,54 @@ section names: p50 is 9, p99 is 18, longest 25. **20 was tried first and
 truncated two real binaries** — which is the reason the number is 32 and not a
 round guess.
 
+## How a parser chooses its region boundaries
+
+[[Regions]] lists the vocabulary each format publishes. This is how the choice of
+what to publish is made.
+
+> A boundary is worth exactly as much as the field that defines it, and fields
+> differ enormously in how freely a file can lie about them.
+
+| Tier | Meaning | Examples |
+|---|---|---|
+| **1** | The loader **must** read it correctly or the file does not run | ELF program headers; PE `e_lfanew`, COFF and optional headers, section `Characteristics` |
+| **2** | Read later, or only for some feature. A lie breaks a feature, not the load | PE data directories |
+| **3** | Nothing is required to read it. **A lie is free** | Section *names*; in ELF, the whole section header table |
+
+Demonstrated rather than asserted:
+
+> Removing the section header table from a working binary leaves it running,
+> leaves CODE and DATA identical to the byte, and makes every tier 3 region
+> vanish.
+
+So regions are built from **tier 1 wherever possible**. Tier 2 is used only when
+the payoff is large and the structure unambiguous — `PE_RESOURCE` is the one
+case, and when its range does not resolve the region is **empty and the bytes
+stay with the section**, never a guess. **Tier 3 is never a boundary**: it is
+evidence, and evidence belongs in the anomaly bits.
+
+This is why neither ELF nor PE selects CODE by section name. A packer writes
+`UPX0` and `UPX1`; nothing stops one calling its code section `.data`; and a
+section literally named `.text` with characteristics `0xc0000040` — writable,
+**not** executable — is in the corpus.
+
+## When a region has too many extents
+
+An executable's regions are a handful of ranges. A container's are not:
+
+> A ZIP stores each entry's name between two pieces of header, twice over, so
+> NAMES and HEADERS fragment at roughly **two runs per entry each**. Over 280
+> archives the largest holds 991 entries — about four thousand runs. At a cap of
+> 256, the regions of **nineteen** of those archives did not cover the file at
+> all.
+
+Hence `KOF_SCAN_MAX_EXTENTS 4096`, with the buffers living in the scanner rather
+than on the stack, which is what makes a number that large affordable.
+
+It is still a bound, and a hostile archive will exceed it. That is handled rather
+than assumed away: a resolve that fills the buffer **records a limit**, so a
+region that could not be described in full is never quietly searched in part.
+
 ## Adding a format
 
 1. Add a `KOF_FMT_*` value in `libkofeng/core/kofmod/kofsig.h`.

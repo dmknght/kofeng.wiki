@@ -195,29 +195,16 @@ formats included.
 
 ## KOF_SCAN_SYM_IMP / KOF_SCAN_SYM_EXP
 
-The symbol records — and unlike every other region, **these are not bytes of the
-file**. They address a block the host built while parsing.
-
-```
-KOF_SCAN_SYM_IMP    what this object IMPORTS   - it needs someone else to provide
-KOF_SCAN_SYM_EXP    what this object EXPORTS   - it provides this itself
-```
-
-The split is one flag, `KOF_SYM_F_UNDEFINED`, tested once by the builder rather
-than by every rule that cares.
-
-**The same two words for both formats:**
+What the object **imports** and what it **exports**. Unlike every other region,
+these are not bytes of the file — they address a symbol block the host built
+while parsing, in one layout that means the same thing for both formats:
 
 | Region | ELF | PE |
 |---|---|---|
-| `SYM_IMP` | an **undefined** symbol (`st_shndx == SHN_UNDEF`) | an entry in the **import** directory |
+| `SYM_IMP` | an **undefined** symbol | an entry in the **import** directory |
 | `SYM_EXP` | a **defined** symbol | an entry in the **export** directory |
 
-So a rule scoped to `SYM_IMP` reads an ELF undefined symbol and a PE import as
-*the one claim they both are*: **this program needs something it does not
-contain.**
-
-Why this beats matching the name as data:
+Why to prefer them over matching the name as data:
 
 ```
 "mprotect" found in DATA      ->  those bytes appear somewhere
@@ -225,24 +212,10 @@ Why this beats matching the name as data:
 ```
 
 The second is not defeated by the string also appearing in a log message, a help
-text, or another library's name table. It is the shape a real gate uses: the
-emulator's LOADER gate needs *"the object imports something that can turn memory
-into code"*.
+text, or another library's name table.
 
-A record also carries flags a rule can name:
-
-| Flag | Means |
-|---|---|
-| `KOF_SYM_F_DEFINED` / `KOF_SYM_F_UNDEFINED` | `st_shndx`, tested once here |
-| `KOF_SYM_F_IN_WRITABLE` | the symbol lands in a writable section |
-| `KOF_SYM_F_IN_EXEC` | it lands in an executable one |
-| `KOF_SYM_F_HAS_SIZE` | it has a declared size |
-
-`IN_WRITABLE` and `IN_EXEC` answer *"is this data the program can jump to"* —
-the question a loader heuristic actually asks.
-
-The extents cover **records only**; the block's own header is not searched. Full
-detail in [[Symbols and region search|Symbols-and-region-search]].
+The record layout, the flags a rule can also name, and how to search the block
+cheaply are in [[Symbols and region search|Symbols-and-region-search]].
 
 ---
 
@@ -288,60 +261,23 @@ Safe by construction: naming one requires including that format's header, and
 **the build rejects a module that includes a format header without declaring that
 format as its target.**
 
-## Regions and entries are different questions
+## A region is not an entry
 
-| | Region | Entry |
-|---|---|---|
-| Question | What a byte **is** | What a byte **belongs to** |
-| Ranges come back | sorted, coalesced | **in chain order** |
+A region says what a byte **is**. An *entry* says what it **belongs to** — one
+archive member, one document stream. They are different questions and the ranges
+come back differently. See [[Scan objects|Scan-objects]].
 
-A compound file's macro region is every VBA stream at once; decompressing is done
-to one stream. Joining the region gives a concatenation with no boundaries in it.
+## Going deeper
 
-And entry ranges must **not** be sorted: a stream is a chain, its sectors arrive
-in the order the chain gives, and that is the order its bytes go back together
-in.
+Two things this page deliberately leaves out, because they are engine mechanics
+rather than anything a rule declares:
 
-## Too many extents
-
-An executable's regions are a handful of ranges. A container's are not:
-
-> A ZIP stores each entry's name between two pieces of header, twice over, so
-> NAMES and HEADERS fragment at roughly **two runs per entry each**. Over 280
-> archives the largest holds 991 entries — about four thousand runs. At a cap of
-> 256, the regions of **nineteen** archives did not cover the file at all.
-
-Hence `KOF_SCAN_MAX_EXTENTS 4096`. A hostile archive will still exceed it, and
-that is handled rather than assumed away: a resolve that fills the buffer records
-a limit, so **a region that could not be described in full is never quietly
-searched in part**.
-
----
-
-# What a boundary is anchored on
-
-Worth knowing if you ever wonder why a region exists and another does not.
-
-> A boundary is worth exactly as much as the field that defines it, and fields
-> differ enormously in how freely a file can lie about them.
-
-| Tier | Meaning | Examples |
-|---|---|---|
-| **1** | The loader **must** read it correctly or the file does not run | ELF program headers; PE `e_lfanew`, COFF and optional headers, section `Characteristics` |
-| **2** | Read later, or only for some feature. A lie breaks a feature, not the load | PE data directories |
-| **3** | Nothing is required to read it. **A lie is free** | Section *names*; in ELF, the whole section header table |
-
-Demonstrated rather than asserted:
-
-> Removing the section header table from a working binary leaves it running,
-> leaves CODE and DATA identical to the byte, and makes every tier 3 region
-> vanish.
-
-Regions are built from tier 1 wherever possible. Tier 2 is used only when the
-payoff is large and the structure unambiguous — `PE_RESOURCE` is the one case,
-and when its range does not resolve the region is **empty and the bytes stay with
-the section**, never a guess. **Tier 3 is never a boundary**; it is evidence, and
-evidence belongs in the anomaly bits.
+* **Why a region exists at all** — boundaries are chosen by how freely a file can
+  lie about the field that defines them. See
+  [[Parsers and formats|Parsers-and-formats]].
+* **What happens when a region is too fragmented to describe** — a container's
+  regions can run to thousands of ranges. Also in
+  [[Parsers and formats|Parsers-and-formats]].
 
 ## Next
 

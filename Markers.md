@@ -23,11 +23,10 @@ The distinction matters because it is where most confusion starts.
 The same marker can be worth looking for in different places, so the range is
 **not** part of the marker. It is chosen when the marker is used in a condition.
 
-That split is also why the literal is declared rather than passed: the host then
-knows every pattern before it runs anything, and can answer all of them across
-every module in one pass. Nothing about a module holding its own pattern bytes
-can be batched away. And the bytes stay out of the blob, so retuning a literal is
-a data edit and `strings` on a blob reveals nothing.
+One consequence you will notice: because the literal is *declared*, the pattern
+bytes never end up inside the compiled module. Running `strings` on a blob
+reveals nothing, and retuning a literal is a data edit. Why the engine wants it
+that way is in [[String matching engine|String-matching-engine]].
 
 ## String attributes
 
@@ -158,43 +157,23 @@ sloppy.
 Read the `regions` line of **the object you selected**, not of the file on disk.
 See [[Regions]].
 
-## What else a marker row carries
+## What else a marker row tells you
 
-Each of these exists because its absence produced a specific wrong signature.
+Three things worth reading before you trust a marker:
 
-### Every occurrence, not just one
+**Every occurrence, not just one.** The row lists all the places those bytes
+appear, and steps between them. A marker that occurs eight times is not the same
+evidence as one that occurs once. When the list is a prefix — a two-byte marker
+occurs everywhere — the row says so rather than implying the count is complete.
 
-A marker records **all** the places its bytes appear, kept sorted and capped.
+**The length is a range when the pattern has a jump.** `GET /[4-7].tsunami`
+covers 17 bytes of `arm5` and 20 of `powerpc`, so the row reads `17-20` and each
+occurrence highlights its own length.
 
-> The pane used to light only the occurrence inside the searched region, so a
-> marker that appears eight times looked like a marker that appears once — and
-> the seven places worth reading were the seven the highlight did not point at.
-
-A two-byte marker occurs everywhere, and a list of every offset in a 16 MB object
-is neither drawable nor worth drawing, so the list is a prefix and the row
-**says** it is clipped rather than implying the count is the whole of it.
-
-Clicking the row returns to the occurrence you last stepped to, not to the first.
-
-### Length is a range, not a number
-
-The stored length is the **shortest** a match can be. A pattern containing a jump
-has no single length:
-
-> `GET /[4-7].tsunami` covers 17 bytes of `arm5` and 20 of `powerpc`.
-
-Lighting the minimum at every occurrence cut the tail off the longer ones by
-exactly as much as their jump exceeded it — the row said "17-20" and the pane lit
-17 either way. Each occurrence now carries its own length.
-
-### Markers carried between samples
-
-A marker taken from one sample and opened against another may not be present at
-all. Its position reads `KOF_BROKEN` rather than 0, so **"not in this file" is
-distinguishable from "at offset zero"**.
-
-That is the supported way to check a candidate rule against a second sample
-before generating anything.
+**A marker not in this file reads `KOF_BROKEN`, not 0** — so "absent" is
+distinguishable from "at offset zero". That is how you check a candidate rule
+against a second sample: open it with the markers loaded and see which ones
+survive.
 
 ## Choosing bytes that will still work
 

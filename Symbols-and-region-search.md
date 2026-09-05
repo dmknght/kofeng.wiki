@@ -116,7 +116,32 @@ Three design points worth noting:
   Its count and `_start` index change with the file, so a pattern over them would
   be matching the host's bookkeeping rather than anything the object says.
 
-The split between the two is on `KOF_SYM_F_UNDEFINED`.
+The split between the two is on `KOF_SYM_F_UNDEFINED`, tested once by the builder
+rather than by every rule that cares:
+
+| Region | ELF | PE |
+|---|---|---|
+| `SYM_IMP` | an **undefined** symbol (`st_shndx == SHN_UNDEF`) | an entry in the **import** directory |
+| `SYM_EXP` | a **defined** symbol | an entry in the **export** directory |
+
+The record's `origin` byte says where it came from — `SYMTAB` (ELF `.symtab`,
+full, removed by `strip`), `DYNSYM` (ELF `.dynsym`, what dynamic linking needs),
+or `PE_DIR`. There is **one** origin value for both PE directories, because they
+are one block and which half a record came from is already in its flags: a second
+origin would say the same thing twice and let the two disagree.
+
+### Facts the record states that the fields only imply
+
+| Flag | Means |
+|---|---|
+| `KOF_SYM_F_DEFINED` / `KOF_SYM_F_UNDEFINED` | `st_shndx`, tested once here |
+| `KOF_SYM_F_IN_WRITABLE` | the symbol lands in a writable section |
+| `KOF_SYM_F_IN_EXEC` | it lands in an executable one |
+| `KOF_SYM_F_HAS_SIZE` | it has a declared size |
+
+`IN_WRITABLE` and `IN_EXEC` are the flags of the section the symbol lands in —
+which is the question *"is this data the program can jump to"*, and the one a
+loader heuristic actually asks.
 
 ## Searching the block efficiently
 

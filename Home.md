@@ -21,14 +21,17 @@ measured to justify it.
 [[Overview]] → [[Build and run|Build-and-run]] → [[Reading results|Reading-results]]
 
 **I want to write a detection.**
-Read the four short pages under *What a signature is* — they are the vocabulary
-everything else uses:
+Four pages of vocabulary first — you cannot pick a region before you know what
+one is, and every walkthrough assumes these four words:
 
-1. [[Scan objects|Scan-objects]] — a file is a *tree* of
-   objects, and the one you want is often not the file
-2. [[Regions]] — what a byte *is*, and why that changes between packing layers
+1. [[Scan objects|Scan-objects]] — a file is a *tree* of objects, and the one you
+   want is often not the file
+2. [[Regions]] — what a byte *is*. Start with the lookup table at the top
 3. [[Markers]] — the bytes a rule looks for, and how they are compared
 4. [[Conditions]] — turning markers into a claim
+
+Each one leads with what you need to write a rule; the engine mechanics behind it
+are linked at the bottom, not in the way.
 
 Then [[A quick look at kofviewer|A-quick-look-at-kofviewer]] and work through the walkthroughs in order:
 
