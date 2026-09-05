@@ -247,7 +247,7 @@ right order rather than a preference.
 
 ## Next
 
-[[Meet kofviewer|Viewer-tour]] — the tool that builds all of this for you.
+[[A quick look at kofviewer|A-quick-look-at-kofviewer]] — the tool that builds all of this for you.
 
 For the declaration syntax in full, see
 [[Matchers and ranges|Matchers-and-ranges]].

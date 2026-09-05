@@ -20,7 +20,7 @@
 * [[Regions]]
 * [[Markers]]
 * [[Conditions]]
-* [[Meet kofviewer|Viewer-tour]]
+* [[A quick look at kofviewer|A-quick-look-at-kofviewer]]
 
 ### Create a new signature
 * [[1. A basic sample|Generating-a-signature]]

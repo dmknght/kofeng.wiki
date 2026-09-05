@@ -142,6 +142,6 @@ loosely — see [[Target declarations|Target-declarations]].
 
 | Tool | Purpose |
 |---|---|
-| `kofviewer` | Navigate an object interactively and build a signature from it — [Viewer tour](Viewer-tour) |
+| `kofviewer` | Navigate an object interactively and build a signature from it — [A quick look at kofviewer](A-quick-look-at-kofviewer) |
 | `kofexamine` | Non-interactive examination of one file |
 | `ksigbuilder` | Compile `bases/` into `.ksig` — [Building a database](Building-a-database) |

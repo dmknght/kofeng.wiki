@@ -1,4 +1,8 @@
-# Viewer tour
+# A quick look at kofviewer
+
+The previous four pages describe what the engine sees — [[Scan objects|Scan-objects]],
+[[Regions]], [[Markers]], [[Conditions]]. This is the tool that shows you all of
+it on a real file, and writes the signature for you at the end.
 
 ```sh
 kofviewer [--db <dir>] [--bases <dir>] <file>

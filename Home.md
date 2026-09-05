@@ -30,7 +30,7 @@ everything else uses:
 3. [[Markers]] — the bytes a rule looks for, and how they are compared
 4. [[Conditions]] — turning markers into a claim
 
-Then [[Meet kofviewer|Viewer-tour]] and work through the walkthroughs in order:
+Then [[A quick look at kofviewer|A-quick-look-at-kofviewer]] and work through the walkthroughs in order:
 
 | | |
 |---|---|

@@ -154,7 +154,7 @@ slashes — see [[Scan objects|Scan-objects]] for why, and for
 take such a path apart.
 
 To look at that object rather than read about it, open the file in
-[[Viewer tour|Viewer-tour]] — the viewer shows the same object tree the scanner
+[[A quick look at kofviewer|A-quick-look-at-kofviewer]] — the viewer shows the same object tree the scanner
 walked, because it asks the same engine for it.
 
 ## Exit status
