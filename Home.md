@@ -34,10 +34,10 @@ Then [[A quick look at kofviewer|A-quick-look-at-kofviewer]] and work through th
 
 | | |
 |---|---|
-| [[1. A basic sample\|Generating-a-signature]] | the whole loop, end to end |
-| [[2. A packed sample\|Packed-sample]] | which layer the rule belongs on |
-| [[3. A sample with shellcode\|Shellcode-signatures]] | a payload carried in a variable |
-| [[4. A sample the emulator opened\|Emulator-recovered-objects]] | when nothing static can open it |
+| [[A basic sample\|Generating-a-signature]] | the whole loop, end to end |
+| [[A packed sample\|Packed-sample]] | which layer the rule belongs on |
+| [[A sample with shellcode\|Shellcode-signatures]] | a payload carried in a variable |
+| [[A sample the emulator opened\|Emulator-recovered-objects]] | when nothing static can open it |
 
 **I want to understand the engine.**
 [[Architecture]] is the map. Every page under *Inside the engine* follows the

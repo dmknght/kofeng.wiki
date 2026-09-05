@@ -177,7 +177,7 @@ actually loaded, and the database's from the packs.
 
 The walkthroughs, in order:
 
-* [[1. A basic sample|Generating-a-signature]]
-* [[2. A packed sample|Packed-sample]]
-* [[3. A sample with shellcode|Shellcode-signatures]]
-* [[4. A sample the emulator opened|Emulator-recovered-objects]]
+* [[A basic sample|Generating-a-signature]]
+* [[A packed sample|Packed-sample]]
+* [[A sample with shellcode|Shellcode-signatures]]
+* [[A sample the emulator opened|Emulator-recovered-objects]]

@@ -321,4 +321,4 @@ they start from.
 
 ## Next
 
-[[2. A packed sample|Packed-sample]] — where most real samples start.
+[[A packed sample|Packed-sample]] — where most real samples start.
