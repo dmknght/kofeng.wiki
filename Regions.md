@@ -126,10 +126,45 @@ regions   HEADERS=3344 CODE=377 DATA=1744 NOLOAD=4346 UNCLAIMED=9357  (sum 19168
 
 On that binary — an ordinary `cc -O2` build — a help string lives at file offset
 8226, and `.rodata` starts at 8192 inside a `PT_LOAD` whose permissions are
-`R--`. **It is in DATA, not CODE**, because modern toolchains link with
-`-z separate-code` and put read-only data in its own non-executable segment. A
-rule that declared CODE for that string would never fire on such a build. Always
-check rather than assume.
+`R--`. It is in **DATA**, because modern toolchains link with `-z separate-code`
+and put read-only data in its own non-executable segment.
+
+### Packing changes which region a byte is in
+
+That answer is a property of **the object**, not of the string — and packing
+rearranges it completely. The same command on a UPX-packed ELF:
+
+```
+segments  3 of 3 declared
+   PT_LOAD  off=0  size=893602  vaddr=0x0      perm=R-X
+   PT_LOAD  off=0  size=0       vaddr=0xdb000  perm=RW-
+   PT_GNU_STACK ...
+sections  0 of 0 declared
+regions   HEADERS=232  CODE=893370  DATA=0  NOLOAD=0  UNCLAIMED=870
+anomalies SECTAB_MISSING
+```
+
+**One executable `PT_LOAD` covering the whole file. DATA is zero.** A packer emits
+its compressed payload and its stub into a single RX segment, so every byte that
+was `.rodata` in the original is now in **CODE**.
+
+The consequence for authoring is direct, and it is the reason to check rather
+than reason from what the string *is*:
+
+| The object you are writing the rule against | Where a `.rodata` string is |
+|---|---|
+| The original, unpacked binary | `DATA` |
+| A packed layer of it | `CODE` — there is no DATA |
+| The object an unpacker recovered | wherever the *reconstruction* puts it |
+
+A rule targeting a packed layer correctly declares `KOF_SCAN_ELF_CODE` for text
+that would be DATA in the original. That is not a mistake; it is the object
+saying what it is.
+
+So: open the object you are actually targeting, read its `regions` line, and let
+that decide. The marker row flags a mismatch, but knowing why the answer differs
+between layers is what stops you writing the rule against the wrong layer in the
+first place.
 
 ---
 

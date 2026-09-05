@@ -134,17 +134,29 @@ to write a signature that cannot fire:
 > A marker declared in DATA and actually sitting in CODE read as "DATA, found" on
 > both counts. The signature looked right and could never match.
 
-The marker row now shows **both** and flags the mismatch. Measured on an ordinary
-`cc -O2` build:
+The marker row now shows **both** and flags the mismatch.
+
+**The right answer depends on which layer you are on**, so it is not something to
+reason out from what the string is. Two real measurements:
 
 ```
-string at file offset 8226
-.rodata starts at 8192, in a PT_LOAD with permissions R--
--> region DATA, not CODE
+an ordinary cc -O2 build
+  regions  HEADERS=3344  CODE=377  DATA=1744  NOLOAD=4346  UNCLAIMED=9357
+  a help string is in .rodata, in a PT_LOAD with permissions R--   -> DATA
+
+a packed layer
+  1 PT_LOAD, perm R-X, covering the whole file; sections 0 of 0
+  regions  HEADERS=232  CODE=893370  DATA=0  NOLOAD=0  UNCLAIMED=870
+  the same string                                                  -> CODE
 ```
 
-Modern toolchains link with `-z separate-code`, so read-only data is in its own
-non-executable segment. Check; do not assume.
+A packer emits payload and stub into one executable segment, so DATA is empty and
+everything is CODE. A rule targeting a packed layer therefore declares
+`KOF_SCAN_ELF_CODE` for what is plainly text, and that is correct rather than
+sloppy.
+
+Read the `regions` line of **the object you selected**, not of the file on disk.
+See [[Regions]].
 
 ## What else a marker row carries
 

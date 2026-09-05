@@ -32,6 +32,9 @@ Move with the arrows; `Tab` cycles Tree → Hex → Markers.
 you need only exist after unpacking, the rule belongs on the child, and its
 `KOF_TARGET_FORMAT` is the child's format.
 
+This sample is two layers of packer deep, which matters for step 7 more than it
+looks like it should.
+
 ## 3. Read the Dashboard before choosing anything
 
 `F10` → **Analysis** → **Dashboard**.
@@ -114,18 +117,31 @@ Check the row. It reports two separate things:
 | the region the bytes are **actually in** | where they are |
 
 **If those disagree, the rule cannot fire**, however right it looks. This is the
-single most common mistake, and it is not hypothetical — here is the same sample
-measured:
+single most common mistake.
+
+And the answer is **not** something you can reason out from what the string is —
+it depends on which layer you are looking at. Both of these are real
+measurements:
 
 ```
-string at file offset 8226
-.rodata starts at 8192, inside a PT_LOAD with permissions R--
--> region DATA, not CODE
+an ordinary cc -O2 build
+  regions   HEADERS=3344  CODE=377  DATA=1744  NOLOAD=4346  UNCLAIMED=9357
+  -> .rodata is in a PT_LOAD with permissions R--, so a help string is in DATA
+
+a packed layer
+  segments  1 PT_LOAD, perm R-X, covering the whole file
+  sections  0 of 0 declared
+  regions   HEADERS=232  CODE=893370  DATA=0  NOLOAD=0  UNCLAIMED=870
+  -> there is no DATA. The same string is in CODE
 ```
 
-Modern toolchains link with `-z separate-code`, so read-only data sits in its own
-non-executable segment. A help string is in **DATA**. Declaring CODE for it would
-produce a rule that never fires on such a build.
+A packer emits its payload and stub into one executable segment, so everything
+collapses into CODE. That is why the rule for this sample declares
+`KOF_SCAN_ELF_CODE` for what is plainly text: **the object it targets is a packed
+layer, and in that object the text really is in the code region.**
+
+Read the marker row, and read the `regions` line of the object you selected in
+step 2. Do not reason from the original file.
 
 Also worth reading on the row:
 
@@ -140,8 +156,11 @@ Also worth reading on the row:
 your markers:
 
 ```c
-KOF_TARGET_RANGE(scan_range_data, KOF_SCAN_ELF_DATA);
+KOF_TARGET_RANGE(scan_range_code, KOF_SCAN_ELF_CODE);
 ```
+
+Narrowest **for this object**. On the packed layer that is CODE, because it is
+the only region with bytes in it.
 
 **All markers in one group must share one range** — a search call takes one range
 for every string in it. So the group's region is not chosen, it is *learnt* from
@@ -163,7 +182,7 @@ For two independent usage strings from the same program, `find_any` is right: a
 build that reworded one still carries the other.
 
 ```c
-kof_find_str_any(scan_range_data, s0, s1)
+kof_find_str_any(scan_range_code, s0, s1)
 ```
 
 The chooser shows which call each group will become, so the preview and the
@@ -209,7 +228,7 @@ constraint is right only if the family really is one architecture.
 KOF_TARGET_FORMAT(KOF_FMT_ELF);
 KOF_TARGET_NAME(KOF_MALTYPE_HACKTOOL, "pnscan");
 
-KOF_TARGET_RANGE(scan_range_data, KOF_SCAN_ELF_DATA);
+KOF_TARGET_RANGE(scan_range_code, KOF_SCAN_ELF_CODE);
 
 KOF_DEFINE_STR(s0, "This program implements a multithreaded TCP port scanner",
                KOF_CASE_EXACT, KOF_WORD_FULLWORD);
@@ -218,7 +237,7 @@ KOF_DEFINE_STR(s1, "<host-range> <port-range>",
 
 void kof_scan(const struct kof_obj_ctx *ctx)
 {
-        if (kof_find_str_any(scan_range_data, s0, s1))
+        if (kof_find_str_any(scan_range_code, s0, s1))
                 KOF_SCAN_INFECT(KOF_MALVAR_AUTO);
 }
 ```
