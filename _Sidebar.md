@@ -19,8 +19,13 @@
 ### Creating signatures with kofviewer
 * [[Regions]]
 * [[Viewer tour|Viewer-tour]]
-* [[Marking a sample|Marking-a-sample]]
+* [[Markers]]
+* [[Conditions]]
 * [[Generating a signature|Generating-a-signature]]
+
+### Walkthroughs
+* [[Shellcode signatures|Shellcode-signatures]]
+* [[Objects the emulator recovered|Emulator-recovered-objects]]
 
 ### Writing modules in C
 * [[Module anatomy|Module-anatomy]]

@@ -39,30 +39,41 @@ see no children, that is the reason.
 The two words are not interchangeable here, and the program uses them the way
 this page does.
 
-**Three panes over one object** — the views of the object itself:
+**Panes** are the views over the object itself. `Tab` cycles three of them,
+`Shift+Tab` cycles back:
 
 | Pane | What it holds |
 |---|---|
-| **Object list** | The object tree the engine produced — every child an unpacker made |
+| **Tree** | The object tree the engine produced — every child an unpacker made |
 | **Hex** | The bytes, with region colouring and marker highlights |
-| **Properties** | What the engine knows: `ELF`/`PE` header fields, `Object`, `Regions`, `Anomalies`, `Packer`, `Heuristic`, `Signatures` |
+| **Markers** | The byte runs picked out so far |
 
-`Tab` moves between panes. Arrows, click, double-click, right-click and the wheel
-do what they do everywhere else.
+The **draft panel** below the rule is focusable too, but only by clicking into
+it — `Tab` does not reach it. The divider above it is also the handle that
+resizes it; it is marked with a grip in the middle rather than announced in a
+legend.
 
-**Panels** are the working surfaces beside them, about something other than the
-object's bytes:
+Arrows, click, double-click, right-click and the wheel do what they do
+everywhere else.
 
-| Panel | What it holds |
+**Panels and pages** are the working surfaces beside the panes:
+
+| | What it is |
 |---|---|
-| **Draft panel** | The signature being written |
-| **Marker list** | The byte runs picked out so far (`m`) |
+| **Draft panel** | The signature being written, below the rule |
 | **Disassembly panel** | Optional; pinning it to a hex selection holds it there |
+| **Dashboard** | A near-full-screen **page**, not a pane — `Analysis ▸ Dashboard` |
+| **Symbols** | A page over the symbol block; `Tab` there switches imports and exports |
 
-### The properties pane is the engine's answer sheet
+### The Dashboard is the engine's answer sheet
 
-Reading it top to bottom tells you why a scan produced what it did:
+It is deliberately near-full-screen: the sections below the fold are the ones a
+reader has to go looking for, and a small box would put every section but the
+first one there. Reading it top to bottom tells you why a scan produced what it
+did:
 
+* **ELF** / **PE** — the header fields, as parsed.
+* **Object** — format, architecture, subtype, size, entry.
 * **Regions** — which regions this object actually has, and how much of it they
   cover. An absent region here means a rule scoped to it can never fire.
 * **Anomalies** — what the parser found wrong. These are the facts `--heur 1`
@@ -80,27 +91,33 @@ colours, so a verdict reads the same in both tools.
 a bare `Alt`, so no amount of pressing it will work.
 
 ```
-File        Open…  Save  Save As…  Quit
-Edit        Find…  Go to…
+File        Open...   Save   Save As...   Quit
+Edit        Find...   Go to...
 Analysis    Dashboard
             Symbols
-            Disassembly
+            Show disassembly          (reads "Hide" once it is up)
             Find shellcode in variables
-            Use … unpacker
+            Use Emu unpacker
             ─────────────
             Dump ▸ Static unpacker
                  ▸ Emu unpacker
             Rebuild database
-Switch-File Next  Previous
-Help        Keyboard  About
+Switch-File Next   Previous
+Help        Keyboard   About
 ```
 
 Two items are worth explaining.
 
-**Use … unpacker** names the tool that will open this file — "Use Emu unpacker",
-"Use UPX unpacker". It names the *result*, not the mechanism: earlier wordings
-("Reopen with…", "Examine with emulator") described what the program does instead
-of what you get.
+**Use Emu unpacker** names *the tool that will open this file*, not the
+mechanism. Two earlier wordings were worse in the same way: "Reopen with" named
+the mechanism rather than the result, and "Examine with emulator" read as though
+the menu would open the emulator and show its insides — when what changes is only
+which unpacker is in front of the same object. It says "Emu" rather than
+"emulator" because the column is narrow and it is a word a researcher reads
+without expanding.
+
+**Show disassembly** flips to **Hide disassembly** once it is up, so the label
+always says which way the toggle goes.
 
 **Dump ▸ Static / Emu** is the deliberate escape hatch. A person who already
 knows they want emulation should not have to satisfy a heuristic gate first —
@@ -121,6 +138,8 @@ Ctrl+O     open a file           Ctrl+Q     quit
 Ctrl+]     next file             Ctrl+\     previous file
 Tab        next pane             m          the marker list
 ```
+
+`Shift+Tab` steps the other way. Neither reaches the draft panel — click into it.
 
 ## About
 
@@ -145,10 +164,10 @@ actually loaded, and the database's from the packs.
 2. Read the object tree — find the object that is actually the malware, which is
    often not the file.
 3. Read Regions and Anomalies to understand what the engine sees.
-4. Mark the byte runs that identify it → [[Marking a sample|Marking-a-sample]].
+4. Mark the byte runs that identify it → [[Markers]].
 5. Group them into conditions and generate the module →
    [[Generating a signature|Generating-a-signature]].
 
 ## Next
 
-[[Marking a sample|Marking-a-sample]].
+[[Markers]].
