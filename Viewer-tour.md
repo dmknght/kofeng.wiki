@@ -14,6 +14,9 @@ That matters because the viewer is where you build a signature. A tool that
 computed its own view could show you a marker in a region the engine disagrees
 about, and you would only find out when the finished rule never fired.
 
+<img width="1722" height="1393" alt="image" src="https://github.com/user-attachments/assets/b7bb4f96-1def-4965-9a3e-480cd011cff9" />
+
+
 ## Why `--db` changes what you see
 
 ```
