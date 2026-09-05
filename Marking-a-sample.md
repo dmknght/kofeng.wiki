@@ -5,7 +5,7 @@ become `KOF_DEFINE_STR` declarations in the generated module.
 
 ## Making one
 
-Select bytes in the hex pane and add them. The draft pane gets a row; `m` opens
+Select bytes in the hex pane and add them. The draft panel gets a row; `m` opens
 the marker list.
 
 Each marker carries more than its bytes, and each extra fact exists because its

@@ -31,19 +31,30 @@ see no children, that is the reason.
             signature is written. Default kofdraft/.
 ```
 
-## The panes
+## Panes and panels
+
+The two words are not interchangeable here, and the program uses them the way
+this page does.
+
+**Three panes over one object** — the views of the object itself:
 
 | Pane | What it holds |
 |---|---|
 | **Object list** | The object tree the engine produced — every child an unpacker made |
 | **Hex** | The bytes, with region colouring and marker highlights |
 | **Properties** | What the engine knows: `ELF`/`PE` header fields, `Object`, `Regions`, `Anomalies`, `Packer`, `Heuristic`, `Signatures` |
-| **Draft** | The signature being written |
-| **Markers** | The byte runs picked out so far (`m`) |
-| **Disassembly** | Optional, pinned to a selection |
 
 `Tab` moves between panes. Arrows, click, double-click, right-click and the wheel
 do what they do everywhere else.
+
+**Panels** are the working surfaces beside them, about something other than the
+object's bytes:
+
+| Panel | What it holds |
+|---|---|
+| **Draft panel** | The signature being written |
+| **Marker list** | The byte runs picked out so far (`m`) |
+| **Disassembly panel** | Optional; pinning it to a hex selection holds it there |
 
 ### The properties pane is the engine's answer sheet
 
