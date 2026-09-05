@@ -157,8 +157,8 @@ if (m1 >= 3) ...
 else if (m1 >= 2) ...
 ```
 
-so a ladder of thresholds costs one pass, not one per rung. The count cannot
-exceed 16, because a search call takes at most sixteen names.
+A ladder of thresholds therefore costs one pass, not one per rung. The count
+cannot exceed 16, because a search call takes at most sixteen names.
 
 ## What cannot be said, and what to do instead
 

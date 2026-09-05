@@ -97,7 +97,7 @@ move from NOLOAD into UNCLAIMED.
 | `KOF_SCAN_PE_OVERLAY` | Past the last claimed byte | Installer and packer appendices |
 | `KOF_SCAN_PE_UNCLAIMED` | Alignment slack, gaps, anything a directory points outside a section | Hidden data |
 
-**The six regions partition the object** — every byte is in exactly one, so
+**The seven regions partition the object** — every byte is in exactly one, so
 OR-ing masks scans nothing twice.
 
 **CODE is `IMAGE_SCN_MEM_EXECUTE`, never a name.** A section literally called

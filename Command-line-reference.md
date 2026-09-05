@@ -4,7 +4,10 @@
 kofscanner --db <dir-or-blob> --scan-files <path> [options]
 ```
 
-Exit status: `0` nothing found, `1` something found, `2` could not scan.
+Exit status: `0` nothing found, `1` infected or suspected, `2` could not scan or
+could not scan all of it — see [[Reading results|Reading-results]], because
+`broken` objects and heuristic-only findings both behave differently from how
+they read.
 
 ## Required
 

@@ -106,7 +106,9 @@ that directory was packed. On an archive or a packed executable the object count
 runs well ahead of the file count, and that gap is the engine doing its job.
 [[Reading results|Reading-results]] explains every line.
 
-Exit status is `0` nothing found, `1` something found, `2` could not scan.
+Exit status is `0` nothing found, `1` infected or suspected, `2` could not scan
+or could not scan all of it. Note that an object stopped by a budget makes the
+run `2`, not `0` — see [[Reading results|Reading-results]].
 
 ## Building a database from your own sources
 

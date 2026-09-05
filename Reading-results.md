@@ -161,9 +161,26 @@ walked, because it asks the same engine for it.
 
 | Code | Meaning |
 |---|---|
-| `0` | Nothing found |
-| `1` | Something found |
-| `2` | Could not scan |
+| `0` | Scanned, nothing found — **and everything was examined** |
+| `1` | Something was **infected or suspected** |
+| `2` | Could not scan, **or could not scan all of it** |
 
-`2` is about the scan (no database, unreadable path), not about the samples.
-Files that were individually broken still exit `0` or `1`.
+Two things about this are easy to get wrong.
+
+**A detection outranks an error.** If something was found, that is the answer,
+whatever else was skipped alongside it — so `1` wins over `2`.
+
+**`broken` objects produce `2`, not `0`.** An exhausted budget, a damaged object,
+an encrypted one: each of those means a layer was never looked at.
+
+> A caller that treats an exhausted budget as a clean scan has been evaded rather
+> than reassured.
+
+So `2` is not only "no database" or "unreadable path". Any object a limit or a
+gap stopped turns the run into `2`, and that is deliberate.
+
+**A heuristic-only result exits `0`.** Only `infected` and `suspected` raise the
+status to `1`. A heuristic is a claim about *shape*, not identity, so it is
+reported in the output but does not by itself make the scan say "something was
+found". If you are driving the scanner from a script and want heuristics to
+count, read the summary rather than the exit code.
