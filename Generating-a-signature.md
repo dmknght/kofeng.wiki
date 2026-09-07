@@ -188,6 +188,11 @@ kof_find_str_any(scan_range_code, s0, s1)
 The chooser shows which call each group will become, so the preview and the
 generated source cannot disagree.
 
+Once a matcher is in a condition, clicking its id on the `Matchers:` row asks
+what to do with it: negate it (the row then reads `!1`), put a different matcher
+in its place, or take it out. Negation is `!` on the generated call — see
+[[Negating a matcher|Conditions#negating-a-matcher]].
+
 ## 9. Name it
 
 | Field | Here |

@@ -209,13 +209,49 @@ else if (m1 >= 2) ...
 A ladder of thresholds therefore costs one pass, not one per rung. The count
 cannot exceed 16, because a search call takes at most sixteen names.
 
+## Negating a matcher
+
+A condition names matchers; each of them can be asked for its **absence**
+instead of its presence. The panel writes it `!1`, and the generated source
+wraps the call:
+
+```c
+if (kof_find_str_any(scan_range_data, s0) && !(kof_find_str_all(scan_range_code, s2, s3)))
+        KOF_SCAN_INFECT("Loader");
+```
+
+Use it for **what the family does not have**: a packed sample whose loader
+strings are present and whose payload strings are not yet, or a variant told
+apart from its sibling by a string only the sibling carries.
+
+Two things to know about it.
+
+**The brackets are not decoration.** A threshold matcher is a comparison, so
+without them `!` binds to the count rather than to the answer:
+
+```c
+!(m1 >= 3)      /* what is meant: fewer than three of them */
+!m1 >= 3        /* what "!" alone gives: (!m1) >= 3 - always false */
+```
+
+The generator always writes the brackets. Hand-written code has to.
+
+**A negated marker is still searched.** Absence is an answer, not a skipped
+search — the sweep records "not here" for every marker it did not find
+([[String matching engine|String-matching-engine]]), so `!1` costs what `1`
+costs. What it does change is what the rule means on an object the engine could
+not fully read: a range that was truncated, an object that failed to unpack. A
+condition built out of presences says nothing when it finds nothing; one built
+out of absences fires. Negation reads best as a **narrowing term beside a
+positive one**, and worst as the only thing a condition tests.
+
 ## What cannot be said, and what to do instead
 
 | You want | The engine | Do this |
 |---|---|---|
 | "two of these three, anywhere" | ✗ one call, one range | Merge the regions into one range, accepting the widening — or use two groups |
 | "this string within 100 bytes of that one" | ✗ no positional relation between markers | One `KOF_DEFINE_HEXSTR` with a gap: `AA BB [0-100] CC DD` |
-| "this string, but not that one" | ✗ no negation in a group | `if (kof_find_str(r, a) && !kof_find_str(r, b))` in the body — a call answers a question, so `!` is yours to write |
+| "this string, but not that one" | ✗ not inside one call | Two matchers, the second negated — see above. A call answers a question, so `!` applies to the answer |
 | "an object smaller than N" | ✗ no upper bound declaration | `if (ctx->obj_size > N) return;` in the body |
 | "this field equals that field plus 8" | ✗ not a search at all | Read them with `kof_u32()` and compare — that is what the body is for |
 
