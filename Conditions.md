@@ -138,6 +138,55 @@ This is *"if it is this family, then work out which variant"*, and it is only
 sayable because **a matcher carries no verdict of its own**. It is also the
 efficient shape: the variant tests never run on objects that are not the family.
 
+### What "no verdict" buys you, concretely
+
+Because the group decides nothing, the **same** group can gate two different
+conclusions — the gate says *what was found*, the children say *what it means*:
+
+```c
+/* The gate. Says the family's marker is present in DATA. Reports nothing. */
+if (kof_find_str_any(scan_range_data, s0, s1)) {
+        /* Same evidence, two readings, decided by a second matcher. */
+        if (kof_find_str(scan_range_code, s2))
+                KOF_SCAN_INFECT("Loader");             /* it carries the stub */
+        else
+                KOF_SCAN_SUSPECT(KOF_MALVAR_GENERIC);  /* the strings alone   */
+}
+```
+
+Written flat, that is two calls over DATA instead of one, and the two rungs can
+drift apart as the marker list grows. Written as a gate, DATA is asked once and
+the second question is only asked when it is worth asking.
+
+The engine does not need the nesting to make the DATA search cheap — a repeated
+`(marker, range)` pair is memoised, and in a modern scan it is answered before
+the module even runs ([[String matching engine|String-matching-engine]]). The
+nesting is for the **reader**: it puts the family test and the variant tests in
+the relationship they actually have.
+
+### Braces are not a gate
+
+`bases/signatures/prometei_00.c` has a block that looks like one and is not:
+
+```c
+if (kof_find_str_all(scan_range_unclaimed, s1, s2, s3))
+        KOF_SCAN_INFECT(KOF_MALVAR_AUTO);
+{
+        if (kof_find_str_any(scan_range_data, s0, s4))
+                KOF_SCAN_INFECT(KOF_MALVAR_AUTO);
+        if (kof_find_str_any(scan_range_code, s5, s6))
+                KOF_SCAN_INFECT(KOF_MALVAR_AUTO);
+}
+```
+
+The braces there are **grouping for the eye**, not a condition: nothing guards
+them, and the two inner tests run whatever the first one found. That is correct
+for this rule — the three pieces of evidence are independent, each conclusive on
+its own — but a reader skimming it can take the block for a gate.
+
+If you mean a gate, the guard goes on the `if`, not on the brace. If you mean
+"these belong together", say so in a comment, which is what that file does.
+
 ## Pattern 4 — counting
 
 ```c
@@ -166,7 +215,7 @@ cannot exceed 16, because a search call takes at most sixteen names.
 |---|---|---|
 | "two of these three, anywhere" | ✗ one call, one range | Merge the regions into one range, accepting the widening — or use two groups |
 | "this string within 100 bytes of that one" | ✗ no positional relation between markers | One `KOF_DEFINE_HEXSTR` with a gap: `AA BB [0-100] CC DD` |
-| "this string, but not that one" | ✗ no negation in a group | `if (kof_find_str(r, a) && !kof_find_str(r, b))` in the body |
+| "this string, but not that one" | ✗ no negation in a group | `if (kof_find_str(r, a) && !kof_find_str(r, b))` in the body — a call answers a question, so `!` is yours to write |
 | "an object smaller than N" | ✗ no upper bound declaration | `if (ctx->obj_size > N) return;` in the body |
 | "this field equals that field plus 8" | ✗ not a search at all | Read them with `kof_u32()` and compare — that is what the body is for |
 

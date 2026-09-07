@@ -1,31 +1,35 @@
 # String matching engine
 
-`libkofeng/kofmatchers/` — literal and compiled-hex search over the object under
-scan.
+`libkofeng/kofmatchers/` — finding a database's markers in the object under scan.
+
+## The shape of the problem
+
+A clean object is asked about nearly every marker in the database and answers
+"no" to nearly all of them. Search once per `(marker, region)` and the same bytes
+are read once per marker: measured on `/usr/lib/x86_64-linux-gnu`, 324 306
+searches reading 77 GB over a 1.7 GB tree — **every byte read about forty-five
+times**.
+
+That number is set by the size of the database, not by the object, so it grows
+with every signature written. The engine therefore reads each region **once for
+all of its markers** and writes the answers down.
 
 ## The governing constraint
 
-> **It builds nothing.** No automaton, no per-scan preparation, no structure that
-> outlives a call.
+> **What is built is built once, at database load, and its size follows the
+> database rather than the scan.**
 
-Building a shared structure over every pattern in a database is what forces that
-structure to be resident and to grow with the database — the exact cost this
-design exists to avoid.
+Two things follow from that, and they are what keep the cost bounded:
 
-The interesting part is that the same reasoning **also rules out the obvious
-compromise**: a structure scoped to one module or one call, built lazily and
-cached. It is tempting because it does not grow with the whole database at once.
-But a long, varied scan run eventually touches most modules that target a common
-format anyway, and a cache touched by "most of the database" has paid exactly the
-cost it was meant to avoid — just later, and less visibly.
+- The tables are **read-only after they are built**, so every scanner thread
+  shares one copy. Building them per scanner would duplicate a structure sized by
+  the base once per thread.
+- Their bucket counts are **derived from the marker count and bounded**. A
+  million markers is 40 MB; the shipping base is 0.08 MB. `--stats` prints it, so
+  the claim is checkable rather than asserted.
 
-So the rule is absolute: **every optimisation here must hold within a single
-call.** No state outlives it, and therefore nothing it does can correlate with
-how large the database is.
-
-There is one deliberate exception, and it proves the rule rather than breaking
-it: the presence table below is per *thread* and per *object*, not per pattern
-or per module. Its size is fixed at 32 MB no matter what the database contains.
+The one structure that is per *object* is the presence table below. Its size is
+fixed by a constant, not by the database.
 
 ## It trusts nothing
 
@@ -34,131 +38,184 @@ and length is bounds-checked; a malformed set yields no matches and never reads
 outside the array. This is not defensive habit — a `.ksig` is attacker-reachable
 input the moment someone ships you a database.
 
-## Layer 1 — literal search
+## The sweep
 
-`find_lit()` is the bottom of everything.
+Before any module runs, the scanner walks each region of the object once and
+records, for every marker that could reach it, whether it is there.
 
-### Case-sensitive: `memmem`
+**Per region, not per region mask.** Regions partition the object exactly
+([[Regions]]), so one table per region means the sweep reads every byte once.
+One table per *mask* means CODE is read again for `CODE|DATA` and DATA a third
+time for `DATA|NOLOAD` — measured at 2972 MB swept over a 1704 MB corpus, 1.74×
+for nothing.
 
-On POSIX this is the real `memmem`: vectorised in any real libc and **Two-Way**
-internally on glibc. That gives both the fast ordinary case and, more
-importantly, immunity to a specific failure mode.
+What a mask is owed — *"is this marker anywhere in `CODE|DATA`"* — is then an OR
+over the regions it names: arithmetic on a word rather than another pass over the
+bytes.
 
-A `memchr`-anchored scan — find the first byte, verify, repeat — degrades to
-`O(hlen × nlen)` on a haystack that repeats the needle's first byte, because
-every position becomes a candidate.
+```
+multi      3056 pass(es) (2292 hash4, 764 wu-manber), 278.77 MB read
+  answers written without a search 311712
+searches   0, 0.00 MB read
+```
 
-**That case is not hypothetical here.** Object padding, zero-filled sections and
-repeated bytes in packed data are ordinary inputs for a malware scanner, not
-adversarial ones. A naive implementation would be quadratic on perfectly normal
-files.
+The **absent** answers are the point. A sweep that recorded only its hits would
+leave every miss to be searched one at a time, which is the cost this exists to
+remove. Absent is only written when every region the mask names *and the object
+has* was swept; a region the object lacks has no bytes to hide a marker in.
 
-Windows has no `memmem`, so `kof_memmem` in `core/kofplatform.h` supplies
-**Knuth–Morris–Pratt** there, which gives the same worst-case bound.
+## Which routine, and why
 
-### Case-insensitive: keep the skip inside `memchr`
+No single routine wins everywhere. Three numbers decide, and the build knows all
+three:
 
-The obvious implementation folds every byte in scalar code. Measured:
-
-| Approach | Throughput |
+| | |
 |---|---|
-| Fold every byte, scalar | **1.55 GB/s** |
-| Keep the skip inside `memchr`, fold only at candidates | **12.5 GB/s** |
-
-An 8× difference, from not leaving the vectorised primitive.
-
-## Layer 2 — the presence set
-
-A 4-gram filter that answers one question cheaply: *can this pattern possibly be
-in this object?*
+| `K` | markers still live on this region after the [[precondition sweep\|Target-declarations]] |
+| `N` | markers declared for this region |
+| `Lm` | the **shortest** of them |
 
 ```c
-#define GRAM_BITS  24
-#define GRAM_SLOTS (1u << GRAM_BITS)
+if (K < KOF_MULTIMATCH_MIN_LIVE)   per-marker search;   /* 8   */
+else if (N > KOF_MULTIMATCH_WM_MAX) hash4;              /* 200k */
+else if (Lm >= KOF_MULTIMATCH_LONG_MIN) wu-manber;      /* 8   */
+else                                hash4;
 ```
 
-**Build**: stamp `hash4(bytes[i..i+4])` for every position in the object.
-**Query**: look up the pattern's first 4 bytes. A miss is proof of absence; a hit
-is a maybe.
+**`K` — too few markers to pay for a pass.** A region with a handful of live
+markers is cheaper read a handful of times than read once by a routine with a
+slower inner loop. PE declares two `CODE` markers and three `DATA` markers today,
+and per-marker beats sweeping there by 151% and 222%.
+
+**`Lm` — Wu-Manber's skip is bounded by the shortest marker.** A region whose
+markers are all long steps over most of the bytes; one short marker caps the skip
+at nothing and the gram table's cheap per-position test is the better trade.
+
+**`N` — past roughly two hundred thousand markers the skip table saturates**:
+every block hashes to a bucket some marker needs, the shift is zero everywhere,
+and Wu-Manber stops being Wu-Manber. So the count is tested before the shape.
+
+Both tables are **sized from the marker count**. A fixed table measures the fixed
+size: Wu-Manber with a 2^16 shift table against a million markers reads as an
+algorithm that collapses (905 ms/MB); given a table scaled to the set it is 110.
+
+## The gram table, and the byte past the key
+
+`hash4` keys four bytes into a bucket, checks a bitmap first, and verifies each
+candidate in full. The bitmap miss is the common case and costs one cached bit.
+
+A bucket is deep when markers share a prefix — and a shared prefix is shared
+precisely because what follows it differs. So each chain entry also carries **the
+byte just past the key**, compared before the full verify:
+
+```
+sys_call_table   sys_mmap   sys_munmap   sys_write
+    ^c               ^m         ^m           ^w
+```
+
+Those four are the deepest bucket in the shipping base. Without that byte, a file
+crafted to fill itself with `sys_` made the sweep **slower than searching one
+marker at a time** — the per-marker path gets *faster* on uniform data, because
+`memmem` skips it. With it, the worst input measured is faster than per-marker
+and ordinary input is unchanged.
+
+It is not a threshold and cannot be wrong: a marker exactly as long as the key
+gets a sentinel that always tries, the same value is used where the region ends
+before that byte, and every surviving candidate is still verified in full.
+
+`--stats` prints `worst bucket N marker(s)` so the depth is readable without
+constructing the file.
+
+## Hex programs
+
+A hex pattern is a program with gaps and alternatives, so it cannot be keyed on
+its first bytes — but it carries one concrete run, and the compiler records where
+that run sits and how far a match may begin before it. `hex_search` does three
+things: find the run, step back over that window, walk the program. **Only the
+first is a search**, so only the first joins the sweep; the other two are the
+same code, reached through `kof_hex_walk`.
+
+The anchor has to be at least `KOF_MULTIMATCH_HEX_MIN` bytes. An anchor exactly
+as long as the key is a key with no verify behind it — and `48 85 F6 75` is
+`test rsi,rsi; jne`, which appears all over any x86-64 text section.
+
+## What is left to the per-marker path
+
+By design: markers shorter than the key, hex anchors under that threshold, and
+any mask naming the symbol halves — those bytes are not the object's and are
+searched by a second matcher over a buffer this one has never seen
+([[Symbols and region search|Symbols-and-region-search]]).
+
+Their memo cells are simply not filled, and an unfilled cell reads as *unknown*,
+which is what it is. A sweep that guessed at them would be a sweep that could be
+wrong; leaving them costs one search each.
+
+## Literal search
+
+`find_lit()` is what the per-marker path and every verify sit on.
+
+**Case-sensitive** is `kof_memmem`: the real `memmem` on POSIX, vectorised in any
+real libc and Two-Way internally on glibc. That matters for more than speed — a
+`memchr`-anchored scan goes quadratic on a haystack that repeats the needle's
+first byte, and object padding, zero-filled sections and repeated bytes in packed
+data are ordinary inputs, not adversarial ones. Windows has no `memmem` and gets
+the same worst-case bound from Knuth-Morris-Pratt.
+
+**Case-insensitive** keeps the skip inside `memchr`: folding every byte in scalar
+code measured 1.55 GB/s against 12.5 GB/s. It anchors on a byte with no case
+where the needle has one — a non-letter matches only itself, so one `memchr`
+finds every candidate — and otherwise runs `memchr` for both cases of the first
+byte and takes whichever comes first. Once a case returns NULL over a suffix it
+is marked gone and never re-issued: without that, an all-letter needle over a few
+megabytes was **minutes**.
+
+## The presence set
+
+A 24-bit table of 4-gram stamps over the object, consulted before a per-marker
+search. It answers *"these four bytes are nowhere in this object"* in one lookup.
 
 ```c
-for (i = 0; i + 4 <= b.n; i++)
-        g->stamp[gram_hash4(g, b.p + i)] = g->gen;
+#define GRAM_BITS         24        /* 16M slots, 32 MB */
+#define GRAM_MIN_PATTERNS 140       /* below this, stamping costs more than it saves */
+#define GRAM_MAX_BYTES    (SLOTS * 693 / 1000)   /* half full: 11.7 MB */
 ```
 
-### Why 24 bits
+Stamping is a byte-at-a-time pass while the searches it replaces are vectorised
+`memmem`, so below the pattern threshold the two nearly cancel. Past
+`GRAM_MAX_BYTES` the table is more than half full, so it admits more than it
+rejects while still costing a pass to build, and it is not built at all.
 
-2²⁴ slots × 16-bit stamps = **32 MB**, fixed whatever the database holds.
-Measured on 400 binaries:
+Cells are **generation-stamped rather than cleared**: a cell whose generation is
+not the current one reads as empty, which makes starting an object O(1) instead
+of a memset proportional to the whole table.
 
-| Table | Result |
-|---|---|
-| 22 bits | Saturated on files above 1 MB, **5× the wall time** |
-| **24 bits** | chosen |
-| 26 bits | Slower again, from TLB pressure |
+Two things to know about it in a modern scan. It is a **filter, not a sweep** —
+it lowers the per-marker line without changing its slope, because a fixed
+fraction of N searches still runs. And **occupancy does not predict its admit
+rate**: markers are ASCII and real binaries are full of ASCII, so a marker's
+first 4-gram genuinely occurs. Measured 9.4% occupancy against a 33.6% admit
+rate, and on a crafted file 0.0% occupancy with 100% admits.
 
-Both neighbours are worse, for different reasons. That is the shape of an
-argument for a constant that will stay put.
+## The memo
 
-### Generation stamps, not clearing
+One cell per `(marker, region mask)`, generation-stamped in the same style. The
+sweep fills it; `kof_find_str` reads it.
 
-A cell holds the generation that wrote it. Starting a new object increments the
-generation; every stale cell instantly reads as absent. Nothing is cleared.
-
-The **only** time anything is memset is the wrap — once every 65,536 objects —
-and then it has to be real, because after wrapping, a stamp from 65,536 objects
-ago would read as current.
-
-This is what makes a 32 MB table affordable per object: the per-object cost is an
-increment, not a 32 MB write.
-
-### When the table is skipped
-
-**Too large an object.** Occupancy after stamping `n` bytes is about
-`1 − e^(−n/SLOTS)`, so the table is half full at `SLOTS × ln 2` — a shade under
-**11.7 MB** with 24 bits. Past that the filter rejects less than it admits *and*
-still costs a full pass to build, so it is skipped and every search runs:
-
-```c
-#define GRAM_MAX_BYTES ((uint64_t)GRAM_SLOTS * 693u / 1000u)
-```
-
-**Too few patterns.** Stamping costs a pass over the object. That pass is paid
-back by the *second* search, not the *hundred and fortieth*:
-
-```c
-#define GRAM_MIN_PATTERNS 140
-```
-
-Below 140 declared patterns the engine does not build a table at all. This is why
-`--stats` on a small database reports `presence 0.00 MB indexed` — not a bug, a
-threshold doing its job.
-
-**Too short a pattern.** A pattern under 4 bytes cannot be keyed on, so it is
-always a candidate. `ksigbuilder` warns about such patterns for exactly this
-reason: every eligible object gets scanned for them.
-
-### The case-insensitive cost
-
-The table holds the object's bytes **as they are**, so a folded pattern must be
-looked up as every case combination its first four letters allow — up to 2⁴ = 16
-lookups. Cheap, but not free, and a reason to prefer case-sensitive patterns
-where the sample permits.
-
-## Layer 3 — the memo
-
-One cell per `(string, range)` pair, generation-stamped in the same style.
-
-Its purpose is to make **the readable authoring form also the fast one**. A
-module that writes several separate `kof_find_str()` calls against the same set
-and region would otherwise pay a pass for each. Caching one result turns N calls
-into one pass plus N−1 comparisons.
+That is the whole trick that lets the readable authoring form also be the fast
+one. A module writing several `kof_find_str()` calls against the same set and
+region pays no pass for any of them.
 
 It lives in the matcher rather than in the module because **modules are required
 to hold no state** — no `.data`, no `.bss`, by build-time refusal. There is
 nowhere in a module for a cache to live.
 
-## Layer 4 — short-circuiting in the module
+The module ABI reserved this from the start:
+
+> *A call rather than a precomputed bit, so the host is free to answer from a
+> table it filled in one batched pass or to search on the spot and remember. The
+> module cannot tell, so batching stays a host side decision.*
+
+## Short-circuiting in the module
 
 `kof_find_str_all(...)` and `kof_find_str_any(...)` are not loops over an array.
 They expand to a fold:
@@ -188,17 +245,25 @@ way no test would show. The comparison folds at compile time and costs nothing.
 
 ## Reading the effect
 
-`--stats` reports the layers separately:
-
 ```
-searches   325, 1.67 MB read
-  answered without scanning 0
-presence   0.00 MB indexed
+database: ... 39 record(s), 21 unpacker(s), 2 heur rule(s)
+          multi-pattern tables 0.08 MB, worst bucket 4 marker(s)
+...
+multi      3056 pass(es) (2292 hash4, 764 wu-manber), 278.77 MB read
+  answers written without a search 311712
+searches   0, 0.00 MB read
 ```
 
-`answered without scanning` is layer 2 earning its keep; `presence ... indexed`
-is what it cost. If the first is small and the second is large, your database is
-below the useful pattern count, or your objects are above `GRAM_MAX_BYTES`.
+- `multi ... MB read` against `searches ... MB read` is the whole claim. The
+  first is what a region cost read once for all of its markers; the second is
+  what was left to read one marker at a time. **The second growing with the
+  database while the first does not is the shape to watch for** — it means the
+  sweep stopped firing, and that failure is silent everywhere else, because an
+  unfilled memo cell just means *not known yet*.
+- `0 pass(es)` on a corpus is not a fault. It is the `K` rule declining, which is
+  what it should do on a format with few rules.
+- `worst bucket` is the depth of the deepest chain. It grows as markers with
+  shared prefixes are added.
 
 ## Next
 

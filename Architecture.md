@@ -195,7 +195,7 @@ The scan of an object tree uses its own explicit stack, not recursion:
 | Directory | Responsibility | Page |
 |---|---|---|
 | `kofparsers/` | Sniff, parse, region vocabulary, anomalies | [Parsers and formats](Parsers-and-formats) |
-| `kofmatchers/` | Pattern search, presence set, compiled hex programs | [String matching engine](String-matching-engine) |
+| `kofmatchers/` | One sweep per region for every marker of it, per-marker search, presence set, compiled hex programs | [String matching engine](String-matching-engine) |
 | `kofscanners/` | The scan loop, object context, object sources | this page |
 | `kofunpack/` | ELF/PE reconstruction, embedded objects, emulator-driven unpacking | [[Unpackers]] |
 | `kofdecomp/` | Codecs: inflate, LZMA, NRV2, PPMd, BCJ, RAR3/5 | [[Decompressors]] |

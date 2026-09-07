@@ -151,6 +151,18 @@ cannot rule it out, so every eligible object is scanned for it
 that is this rule firing. It is a warning and not an error because sometimes
 three bytes really is the evidence — but it should be a choice.
 
+**The run length matters twice, and eight is the second number.** Four is what
+the presence set needs to rule a pattern out. Eight is what the region sweep
+needs before it will carry a hex pattern at all: the sweep keys four bytes into a
+bucket and then verifies the whole run, so an anchor exactly as long as the key
+has no verify behind it and every bucket hit turns into a walk of the program.
+`48 85 F6 75` is `test rsi,rsi; jne` and appears all over any x86-64 text
+section.
+
+A run under eight is not wrong — it goes on the per-marker path, where
+`memmem`'s skip does the rejecting instead, which is what it is good at. It is
+just not free. See [[String matching engine|String-matching-engine]].
+
 ## Choosing a range well
 
 Two effects, and they point the same direction:
