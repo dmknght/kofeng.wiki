@@ -35,7 +35,9 @@ see no children, that is the reason.
 
 ```
 --bases D   the signature source tree, which is also where a drafted
-            signature is written. Default kofdraft/.
+            signature is written. A content root or one of its kind
+            directories both work. No default: without it a draft can
+            be written but not saved.
 ```
 
 ## Panes and panels
