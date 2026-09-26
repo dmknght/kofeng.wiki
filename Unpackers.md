@@ -37,6 +37,34 @@ Reach for it whenever the bytes already exist where they need to be. Most
 container unpackers are mostly `kof_child_window` calls — `bases/unp/tar.c` is
 one line of it per entry.
 
+### When a window is worth producing
+
+A window adds no bytes — it is a region of the parent under a second name, and
+the parent's own regions already reach it. It earns an object only when a
+**different reader** will take it: a parser that will identify it, or an
+unpacker that will decode it.
+
+Size and entropy do not answer that. They exclude alignment slack and filler and
+say nothing about whether the run is a file.
+
+`bases/decomp/overlay.c` states the rule for a PE overlay:
+
+| overlay begins with | action |
+|---|---|
+| a zlib header | `kof_unpack_deflate` in place — the child is the content |
+| a container or executable magic | `kof_child_window` — a parser takes it |
+| anything else | nothing; the bytes stay in `KOF_SCAN_PE_OVERLAY` |
+
+The magic list in the module is a **floor, not an identifier**. The engine still
+decides what the child is. A format missing from the list is an overlay left in
+its parent — reachable by a rule on the region, so the failure mode is a missed
+child object and never a wrong one. That asymmetry is what allows a short list.
+
+A compressed stream is decoded rather than framed: a window over raw zlib
+identifies as `unrecognised` and needs a second module to read it, which puts
+the compressed bytes and the decoded bytes in the tree as two objects where one
+carries all the information.
+
 ## kof_emit: bytes that did not exist before
 
 ```c
@@ -106,7 +134,7 @@ header. An image is not a file:
 * it gets no regions,
 * **no rule scoped to code or data can run on it.**
 
-`kofunpack/pe_rebuild.c` and `elf_rebuild.c` put the file back together, so the
+`extractor/unpack/pe_rebuild.c` and `elf_rebuild.c` put the file back together, so the
 recovered payload is parsed, partitioned into regions, and scanned like any other
 object.
 
@@ -158,6 +186,27 @@ hold something.
 In the engine, an unpacker emits it and **every front end gets the same object
 for free**. This is the concrete cost of putting engine work in a tool, and it is
 worth remembering when something seems easier to do in the UI.
+
+## A declared table, validated by arithmetic
+
+`bases/decomp/rcpfile.c` is the minimum case of `KOF_UNP_CONTAINER`: the header
+is the table.
+
+```
+C<4 octal> <decimal length> <name>\n     the record
+<length bytes>                           the member
+\0                                       optional, the sink's acknowledgement
+```
+
+The shape — `C`, four octal digits, a space — is reachable by accident in text.
+The arithmetic is not: `header_len + length` must equal the object size, or be
+one short of it. That test runs before anything is produced, and it is what
+makes the module safe without a magic number.
+
+The protocol also defines `D` (directory), `T` (timestamps) and sequences of
+records. None is read: a sequence has no single length that must come out right,
+so the check above does not apply to it, and a format read half-way is worse
+than one left alone.
 
 ## Splitting search from production
 

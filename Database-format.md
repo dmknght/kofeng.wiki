@@ -1,7 +1,7 @@
 # Database format
 
 A database is one or more `.ksig` **packs**. The format is defined in
-`libkofeng/kofdb/kofpack.h`; the loader is `kofdb.c`.
+`libkofeng/databases/kofpack.h`; the loader is `kofdb.c`.
 
 ## What a pack is
 
@@ -166,8 +166,38 @@ native.
 
 `kofsig.h` had always *promised* the host refuses this. It did not: the constant
 was defined and read by nothing, and the pack had nowhere to carry it. Zero in
-this field means a pack written before the field existed, which can only have
-been ABI 1 because there has never been another.
+this field means a pack written before the field existed.
+
+### Two numbers, not one
+
+```c
+#define KOFSIG_ABI_VERSION 3    /* what this header is */
+#define KOFSIG_ABI_MIN     3    /* the oldest it will load */
+```
+
+A floor **and** a ceiling, because the two failure directions are not the same:
+
+* **Add a vtable slot** → raise `VERSION` only. An old module in a new host is
+  safe by construction, so the engine still reads databases built before it.
+* **Remove a slot, or move, resize or retype any field of any `kof_*_info`** →
+  raise **both**. There is no safe reading of the old layout.
+
+`ABI 3` is the second kind. The string measure was removed, taking a vtable slot
+with it: `ovl_strings` sat between `plague_score` and `ovl_blocks`, so every slot
+after it moved up one and `ovl_shape` was appended at the end. A module built
+against ABI 2 would call `ovl_blocks` where it meant `ovl_strings`. The view
+structs moved too — `kof_ovl_desc` lost its string pool, `kof_ovl_region` lost
+the slice that indexed it, `kof_ovl_vec` lost two dimensions, and
+`kof_ovl_shape` gained `lib_cut`.
+
+Why that measure went is in [[Overlord signatures|Overlord-signatures]]: it
+hashed printable runs by their bytes, so any re-encoding of the strings answered
+zero, and on a large statically linked binary most of what it collected was not
+strings at all but printable byte sequences inside machine code that unrelated
+programs share.
+
+The pack format is versioned separately — `KOF_PACK_MAJOR` 2, `KOF_PACK_MINOR`
+0, which is the `format 2.0` a scanner prints on startup.
 
 ## The inverted index
 

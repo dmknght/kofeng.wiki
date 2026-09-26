@@ -108,7 +108,7 @@ child is scanned*. Under scope-based lifetime it does not: the parent has been
 scanned and unmapped by then.
 
 So bytes get a lifetime of their own, reference-counted rather than scoped
-(`libkofeng/kofscanners/objsrc.h`). Three kinds behind one type:
+(`libkofeng/scanners/objsrc.h`). Three kinds behind one type:
 
 | Kind | What it is | Cost |
 |---|---|---|
@@ -173,7 +173,7 @@ big container.
 This bounds **layers, not bytes**. The produced-byte budget already bounds bytes
 tree-wide, and a second byte limit here would be the same rule written twice.
 Constants: `CHAIN_BYTES`, `CHAIN_MIN`, `CHAIN_MAX` in
-`libkofeng/kofscanners/scan.c`.
+`libkofeng/scanners/scan.c`.
 
 **A layer left unopened is said so.** When a budget refuses a child, the object is
 marked *not fully examined* **before** its verdict goes out. Refusing in silence
@@ -192,18 +192,57 @@ The scan of an object tree uses its own explicit stack, not recursion:
 
 ## Subsystem map
 
+`libkofeng/` is grouped by **what a stage does to an object**, not by format.
+An object arrives as bytes, is described, is opened until there is nothing left
+to open, and is then judged.
+
+```
+libkofeng/
+├── kofcore/          shared vocabulary; no engine logic
+│   └── kofmod/       the module ABI — the only headers a signature includes
+├── analyzer/         describe the object
+│   ├── parsers/      sniff, parse, regions, anomalies
+│   │   ├── binaries/     ELF, PE, CLR, and the symbol readers
+│   │   ├── containers/   archives and documents
+│   │   ├── scripts/      the sniff, the lexers, script normalisation
+│   │   ├── events/       records rather than files
+│   │   └── processes/    a live process as an object
+│   ├── normalize/    say the object plainly — decode, unwiden, reformat
+│   └── disasm/       static cross-reference sweep
+├── extractor/        open the object
+│   ├── decomp/       codecs: inflate, LZMA/LZMA2, NRV2, PPMd, BCJ, RAR3/5
+│   └── unpack/       ELF/PE reconstruction, emulator-driven unpacking
+├── detector/         judge the object
+│   ├── matchers/     one sweep per region for every marker of it; plague
+│   ├── overlord/     whole-object similarity; the static-library cut
+│   ├── heur/         scoring
+│   └── dbindex.c     which modules are eligible at all
+├── databases/        pack format, loading, module table, hex programs
+├── disinfect/        repair offers
+└── scanners/         the scan loop, object context, object sources
+```
+
 | Directory | Responsibility | Page |
 |---|---|---|
-| `kofparsers/` | Sniff, parse, region vocabulary, anomalies | [Parsers and formats](Parsers-and-formats) |
-| `kofmatchers/` | One sweep per region for every marker of it, per-marker search, presence set, compiled hex programs | [String matching engine](String-matching-engine) |
-| `kofscanners/` | The scan loop, object context, object sources | this page |
-| `kofunpack/` | ELF/PE reconstruction, embedded objects, emulator-driven unpacking | [[Unpackers]] |
-| `kofdecomp/` | Codecs: inflate, LZMA, NRV2, PPMd, BCJ, RAR3/5 | [[Decompressors]] |
-| `kofdisasm/` | Static cross-reference sweep | [Disassembly and xref](Disassembly-and-xref) |
-| `kofheur/` | Scoring | — |
-| `kofdb/` | Pack format, loading, module table | [Database format](Database-format) |
-| `core/kofmod/` | The module ABI and the shared vocabulary headers | [Module anatomy](Module-anatomy) |
-| `libkofemu/` | The interpreter | [[Emulator]] |
+| `kofcore/kofmod/` | the module ABI and the shared vocabulary headers | [Module anatomy](Module-anatomy) |
+| `analyzer/parsers/` | sniff, parse, region vocabulary, anomalies | [Parsers and formats](Parsers-and-formats) |
+| `analyzer/parsers/scripts/` | the sniff, the page parsers, script normalisation | [[Scripts]] |
+| `analyzer/normalize/` | decoding and the normalised view | [[Normalisation]] |
+| `analyzer/disasm/` | static cross-reference sweep | [Disassembly and xref](Disassembly-and-xref) |
+| `extractor/decomp/` | codecs | [[Decompressors]] |
+| `extractor/unpack/` | reconstruction and emulator-driven unpacking | [[Unpackers]] |
+| `detector/matchers/` | marker sweep, per-marker search, presence set, plague index | [String matching engine](String-matching-engine) · [[Plague signatures\|Plague-signatures]] |
+| `detector/overlord/` | whole-object similarity, static-library subtraction | [[Overlord signatures\|Overlord-signatures]] |
+| `detector/heur/` | scoring | [Heuristic rules](Heuristic-rules) |
+| `databases/` | pack format, loading, module table | [Database format](Database-format) |
+| `scanners/` | the scan loop, object context, object sources | [[Scan pipeline\|Scan-pipeline]] |
+| `libkofemu/` | the interpreter | [[Emulator]] |
+| `libkoforbit/` | machine activity, not files | [[Real-time collection\|Real-time-collection]] |
+
+**Nothing in `libkoforbit/` includes `kofeng.h`, and nothing in `libkofeng/`
+includes an orbit header.** The engine takes bytes and says what they are; orbit
+takes the machine's own state and turns it into records. The two meet only where
+a tool hands one to the other.
 
 ## Next
 

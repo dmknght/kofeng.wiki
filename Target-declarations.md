@@ -38,6 +38,28 @@ Declaring nothing constrains nothing. That asymmetry is chosen:
 Given that only one of those two failures is visible, the default falls toward
 the visible one.
 
+## Filtering on positive knowledge only
+
+Subtype `0` means *not known*, and an unknown value never declines. The mask
+removes an object only when its kind **is** known and is not one the module
+asked for.
+
+This makes recognition quality a dial on performance rather than on coverage:
+better sniffing declines more, worse sniffing declines less, and neither changes
+what is found. It is also what every container relies on, since containers
+report subtype `0`.
+
+For `KOF_FMT_SCRIPT` a second test runs on the same declaration, against
+`ctx->subfamily` — see
+[[subfamily|Scan-objects#subfamily--a-fourth-axis-for-scripts-only]]. A module
+whose declared subtypes share no bit with `kof_script_fam_mask(subfamily)` is
+declined.
+
+Both tests are silent: a module that is not entered leaves no trace of what it
+would have matched. `kofexaminer --markers` reports the markers found **and**
+each module skipped with its reason, which is how a precondition is checked
+against a real object.
+
 ## `KOF_TARGET_SIZE_MIN` — and why there is no maximum
 
 A minimum only, deliberately.
@@ -55,6 +77,18 @@ viewer's generator does exactly that, emitting an early `return`.
 
 Size, format, architecture, subtype. Anything that needs bytes read or a decision
 made stays in `kof_scan`, where the full language of C is available.
+
+`KOF_ARCH_LIST` in `kofsig.h` is the vocabulary. It is a list of what rules are
+written against, not of what ELF can name; anything outside it is
+`KOF_ARCH_OTHER`, which no declaration can select.
+
+```
+any  x86  x64  a32  a64  r32  r64  m32  m64  p32  p64
+arc  sh   68k  spc  spc64  mbz  xts  cris  or1k
+```
+
+`KOF_ARCH_COUNT` is the list length and the width of `kof_module.arch_mask`
+(`uint32_t`). `KOF_ARCH_OTHER` is 255 and deliberately outside the list.
 
 > A precondition language rich enough to express real logic would be a second,
 > worse programming language — which is the trap this whole design exists to

@@ -117,7 +117,7 @@ is the point.
 That covers the whole of the syntax worth having: a wildcard is a mask, a nibble
 wildcard is a mask, a jump is a gap, an opcode variant is an alternative.
 
-The encoding is defined once in `libkofeng/kofmatchers/hexprog.h`, and both the
+The encoding is defined once in `libkofeng/databases/hexprog.h`, and both the
 compiler and the matcher consult **that file rather than each other** — for the
 same reason the pack layout is stated once: a writer and a reader that agree by
 inspection eventually do not.

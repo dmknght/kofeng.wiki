@@ -37,7 +37,7 @@ inside a 24-byte `Elf64_Sym`. Matching that directly has two problems:
 
 ## KSYM: one layout, ours
 
-`libkofeng/core/kofmod/kofsym.h` defines a re-presentation: a 16-byte header
+`libkofeng/kofcore/kofmod/kofsym.h` defines a re-presentation: a 16-byte header
 followed by fixed-stride 64-byte records, every field at a constant offset, the
 name inline.
 

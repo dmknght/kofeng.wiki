@@ -20,13 +20,24 @@
 
 ### Inside the engine
 * [[Architecture]]
+* [[Scan pipeline|Scan-pipeline]]
 * [[Parsers and formats|Parsers-and-formats]]
+* [[Scripts]]
+* [[Normalisation]]
 * [[String matching engine|String-matching-engine]]
 * [[Symbols and region search|Symbols-and-region-search]]
 * [[Decompressors]]
 * [[Disassembly and xref|Disassembly-and-xref]]
 * [[Emulator]]
 * [[Database format|Database-format]]
+* [[Caching]]
+
+### Similarity
+* [[Plague signatures|Plague-signatures]]
+* [[Overlord signatures|Overlord-signatures]]
+
+### Beyond files
+* [[Real-time collection|Real-time-collection]]
 
 ### Writing modules in C
 * [[Module anatomy|Module-anatomy]]

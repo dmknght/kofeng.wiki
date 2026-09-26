@@ -289,6 +289,27 @@ There is one thing you do **not** have to hand-optimise: repeating the same
 `(string, range)` pair. The matcher memoises it, so N calls become one pass plus
 N−1 comparisons. Write the readable form.
 
+## A similarity term evaluates like any other
+
+```c
+if (kof_find_str_multi(scan_range_code, s0, s1, s2) >= 2 ||
+    kof_plague_score(blk_51f88b7c) >= 70u)
+        KOF_SCAN_INFECT(KOF_MALVAR_AUTO);
+```
+
+`kof_plague_score` returns containment in per cent; the threshold is the
+author's. The shipped rules use `70`. Below roughly fifty the measure is not
+discriminating, because objects built by the same toolchain share block hashes.
+
+`||` skips its right side only when the left is **true**, so the score above is
+computed on every object the strings do not carry. That is a cost, not a
+correctness problem — but it does mean a block was scored on objects the rule
+did not match, which is why naming has the rules in
+[[Reading results|Reading-results#similarity-names]].
+
+Put the cheaper term first for the usual reason: `kof_plague_score` builds the
+object's hash set on the first ask.
+
 ## Do not write a precondition twice
 
 ```c

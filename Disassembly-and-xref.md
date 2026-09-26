@@ -1,6 +1,6 @@
 # Disassembly and xref
 
-`libkofeng/kofdisasm/` — a static sweep answering one question:
+`libkofeng/analyzer/disasm/` — a static sweep answering one question:
 **which code refers to a data address, and how.**
 
 ## Why this question and not the previous one
@@ -205,6 +205,38 @@ the rule that asks for it refuses objects whose code exceeds `KOF_XREF_MAX`
 
 Emulation, which is unbounded in a way this is not, stays at `--heur 2` — except
 when a module explicitly requests it. See [[Emulator]].
+
+## Beside it: what the code will DO
+
+`analyzer/disasm/flow.h` reads the same decoded operands for a different reason.
+`xref.c` follows where an address **came from**; `flow.c` follows what the code
+**does** — which capabilities it asks the system for, in what order, and which
+of them were handed something an earlier one produced.
+
+The case it was written for is a stager, which is four things in a row: get a
+mapping that can be executed, pull bytes down a socket into it, jump into it,
+and sleep between attempts. None of those is a byte pattern — they are syscalls
+— so every byte rule written for one of them is really a rule about **one
+encoding of one syscall number**:
+
+```
+6a 2a 58        push 0x2a ; pop rax      rax = 42 = connect
+0f 05           syscall
+[8-15]                                   <- a gap, in BYTES
+6a 23 58        push 0x23 ; pop rax      rax = 35 = nanosleep
+```
+
+A rule written that way misses the next compiler and the next register
+allocation. The chain is what survives both, and it is what
+`kof_ovl_chain` compares — see
+[[Overlord signatures|Overlord-signatures#ovl_chain-is-not-bytes]].
+
+Two sweeps reading one decode is also why `gpr.h` exists: the general-purpose
+register a decoded operand names is a question both of them ask, and answering
+it twice is two answers that can disagree.
+
+**Used by little so far.** One shipped rule and one similarity measure; it is
+newer than the xref sweep and has not accumulated callers yet.
 
 ## Next
 

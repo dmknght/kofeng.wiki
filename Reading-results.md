@@ -47,6 +47,37 @@ Only **one** heuristic line is reported per object, for the same reason the
 detector loop stops at the first family: further rules can only lengthen a list
 that already says what the object looks like.
 
+### Similarity names
+
+A verdict reached through a similarity measure rather than a marker carries the
+measure and its result:
+
+```
+ELF-m32/Botnet:Mirai#2845bfaf!Plague?100
+                    └───┬───┘ └────┬───┘
+                        │          └── measure, and containment in per cent
+                        └───────────── fold of the block set the rule asked about
+```
+
+The variant is the fold of **every** block the module scored, sorted — so the
+evaluation order of a C expression cannot change it, and a single-block rule
+folds to that block's own name, which is what follows `blk_` in the source.
+
+Three conditions must hold before the measure names the verdict:
+
+* the module scored at least one block (`kof_plague_score` was called),
+* the blocks matched at least one hash between them,
+* **no declared string of the module matched.**
+
+The third exists because a score is not a reason. `kof_plague_score` may run in
+a condition that failed and the module infect on a later matcher; the engine
+cannot see the module's threshold, so it uses the fact it does have — a string
+matched, therefore the string is what recognised the object.
+
+The percentage is `KOF_SIM_PLAGUE` containment: matched hashes over declared
+hashes, for the best single block. `kof_finding` carries it as `sim_pct`,
+`sim_kind` and `sim_of` rather than only in the string.
+
 ## The three levels
 
 | Level | Meaning |

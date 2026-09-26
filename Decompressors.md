@@ -1,7 +1,26 @@
 # Decompressors
 
-`libkofeng/kofdecomp/` — DEFLATE, LZMA, LZMA2, BCJ and BCJ2, NRV2B/D/E, RAR3
-with its PPMd model, RAR5, and the OVBA compression used by Office macros.
+`libkofeng/extractor/decomp/` — the codings this engine can read, and the method
+constant a module names each one by.
+
+| coding | `KOF_UNP_*` | reached through |
+|---|---|---|
+| stored | `STORED` | every container |
+| DEFLATE | `DEFLATE`, `ZLIB`, `MSZIP` | zip, gzip, PDF, CAB, raw streams |
+| LZMA, LZMA2 | `LZMA`, `LZMA_PROPS`, `LZMA2`, `LZMA2_BCJ_X86` | 7z, xz |
+| bzip2 | `BZIP2` | `.bz2` |
+| LZX | `LZX(bits)`, `LZX_RESET(bits)` | CAB, CHM |
+| LZW | `LZW` | PDF, TIFF |
+| LZSS + adaptive Huffman | `LZHUF_LH5/LH6/LH7`, `LZHUF_ARJ` | LHA, ARJ |
+| NRV2B/D/E, 8/16/32 | `NRV2*_8/16/32` | UPX |
+| RAR3 (with its PPMd model), RAR5 | `RAR3`, `RAR5` | RAR |
+| BCJ, BCJ2 | `LZMA2_BCJ_X86`, `BCJ2` | 7z, xz — a filter, undone *after* the coder |
+| OVBA run-length | `OVBA`, `RUNLENGTH` | Office macro storage |
+| transport codings | `HEXTEXT`, `ASCIIHEX`, `ASCII85` | PDF filter chains |
+
+The last row is not compression. `textcode.h` calls them *the codings that are
+transport rather than compression*, and they sit here because a PDF filter chain
+names them in the same list as the real ones.
 
 ## Written, not linked
 
@@ -163,11 +182,36 @@ opens with: **standard and shared belongs here.** The first module to meet zlib
 had open-coded the two-byte check, which is one copy away from every later one
 getting it subtly different.
 
+### Raw zlib, and where it is anchored
+
+Two modules read a zlib stream that no format declared. They differ only in the
+offset:
+
+| module | target | stream at |
+|---|---|---|
+| `bases/decomp/zlibraw.c` | `KOF_FMT_UNKNOWN` | offset 0 — the object is the stream |
+| `bases/decomp/overlay.c` | `KOF_FMT_PE` | `overlay_off` |
+
+Both apply RFC 1950's own header check before calling inflate: `CM == 8`,
+`CINFO <= 7`, `FDICT` clear, `(CMF << 8 | FLG) % 31 == 0`. Inflate is the real
+test — a stream that does not decode produces nothing and no child is closed.
+
+**Only the first stream of a concatenation is read.** `kof_unpack_deflate`
+returns bytes *produced*, not bytes *consumed*, so the end of the stream it read
+is not recoverable from here and the next offset would have to be searched for.
+A run of streams belongs to whatever format holds it together — a PyInstaller
+archive, a py2exe table — and that format's module is where the second offset is
+known.
+
 ## What this set does not include
 
-There is no bzip2, no Zstandard, no Brotli. An object needing one of those is
-reported `Unsupported by this build` — a distinct outcome from `Damaged object`,
+There is no Zstandard and no Brotli. An object needing one is reported
+`Unsupported by this build` — a distinct outcome from `Damaged object`,
 precisely so that "we cannot read this" is never confused with "this is broken".
+
+The same applies to a coding that exists here but not in the shape an object
+uses it, and to an encrypted member: `Unsupported` says a later build closes the
+gap, `Encrypted` says no build will.
 
 See [[Reading results|Reading-results]] for how that surfaces.
 

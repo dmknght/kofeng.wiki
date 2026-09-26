@@ -10,7 +10,7 @@ never on paths.
 
 ## What a module is allowed to know
 
-`struct kof_obj_ctx` in `libkofeng/core/kofmod/kofsig.h` is the contract. It is
+`struct kof_obj_ctx` in `libkofeng/kofcore/kofmod/kofsig.h` is the contract. It is
 deliberately small — the parse result reduced to what a detection may ask about.
 
 ```c
@@ -18,7 +18,7 @@ struct kof_obj_ctx {
         uint8_t  format;      /* enum kof_format */
         uint8_t  arch;        /* enum kof_arch   */
         uint8_t  subtype;     /* the format's own vocabulary */
-        uint8_t  reserved;
+        uint8_t  subfamily;   /* KOF_SFAM_*, scripts only */
         uint64_t obj_size;
         uint64_t entry_off;
         uint32_t (*resolve_scan)(...);
@@ -51,6 +51,37 @@ settled it: DOCOLE and DOCZIP are different *formats* because a document's parts
 live in different **places** in each — a module written for one cannot run
 against the other. A shared library and an executable are read identically: same
 parser, same view, same regions. So they are one format and two kinds.
+
+### subfamily — a fourth axis, for scripts only
+
+`subtype` on a script is the language. `subfamily` is a **set** of languages,
+and it exists for the case where the language is unknowable but the set is not:
+`<%` with no directive is asp, aspx or jsp, and is not php.
+
+| value | holds |
+|---|---|
+| `KOF_SFAM_NONE` | everything — no constraint |
+| `KOF_SFAM_PHP` | `KOF_SCRIPT_PHP` |
+| `KOF_SFAM_SVR` | `KOF_SCRIPT_ASP`, `KOF_SCRIPT_ASPX`, `KOF_SCRIPT_JSP` |
+| `KOF_SFAM_CFM` | `KOF_SCRIPT_CFM` |
+| `KOF_SFAM_HTML` | everything — an island's language is not constrained by its page |
+
+`kof_script_fam_mask()` in `kofmod/script.h` returns the set as a mask over
+`enum kof_script_type`; `NONE` and `HTML` return all-ones. `kof_module_precond`
+declines a module whose `subtype_mask` shares no bit with it.
+
+**The family comes from a tag that was accepted.** A tag the parse then
+rejects — an inference beaten by a shebang, a tag naming no language, a `<?php`
+the shell lexer places inside a string — contributes neither the kind nor the
+family. The two are one decision.
+
+Every script is `KOF_ARCH_ANY`, so `kofexaminer` prints the family in the
+architecture column:
+
+```
+format    Script php PHP    14996 bytes
+format    Script any Shell  27042 bytes
+```
 
 ### entry_off
 
@@ -112,6 +143,49 @@ Children are **numbered, not named**. A produced object has no filename: the
 engine never extracts to a path, so an entry name from an archive is carried
 only as a printable label for reporting, and is never opened, joined, or
 compared.
+
+## Not every object is a file
+
+`KOF_FGRP_EVENT` names the formats that are not files at all. They reach the
+engine because something **declared** them, never from a sniff — a record is a
+header of integers and a text arena, and a sniff would have to accept it on
+fields that look plausible.
+
+| format | is | regions |
+|---|---|---|
+| `KOF_EVT_AMSI` | one reassembled AMSI submission | `AMSI_META`, `AMSI_OBJ` |
+| `KOF_EVT_PROC` | a live process | `PROC_META`, `PROC_CMDLINE`, `PROC_FD`, `PROC_ENV`, `PROC_NET` |
+
+They keep the same region contract every format keeps: OR-ing any set of bits
+scans no byte twice and leaves none unreachable. That is what lets a rule name
+both halves when it really does mean *anywhere in the event*, and what makes
+"in the submitted content" a different claim from "in the collector's account
+of it".
+
+Two declarations that matter when writing for them:
+
+* an event's `obj_size` is the **record**, not a sample, so
+  `KOF_TARGET_SIZE_MIN` is a statement about the transport — see
+  [[Target declarations|Target-declarations]];
+* `KOF_SCAN_AMSI_OBJ` is raw bytes and usually UTF-16, so a literal wants
+  `KOF_DEFINE_STR_WIDE`.
+
+See [[Real-time collection|Real-time-collection]] for where the records come
+from.
+
+## The normalised view
+
+An object may produce one child that is itself, transformed: an ordinary scan
+object, addressed as `//N:NORMALIZED` and carrying `KOF_ENT_NORMALIZED`. It is
+where base64, hex and percent encodings are decoded, and for a script where the
+formatting is removed.
+
+Two properties a rule depends on: the decode is **length preserving**, so an
+offset in the view is an offset in the object; and the view **declares** its
+language and regions rather than being re-read for them, because a decode can
+change what the bytes look like without changing what the file is.
+
+See [[Normalisation]].
 
 ## How deep it goes
 

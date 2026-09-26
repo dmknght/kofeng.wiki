@@ -1,6 +1,6 @@
 # String matching engine
 
-`libkofeng/kofmatchers/` — finding a database's markers in the object under scan.
+`libkofeng/detector/matchers/` — finding a database's markers in the object under scan.
 
 ## The shape of the problem
 

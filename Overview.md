@@ -51,7 +51,7 @@ engine never extracts to a path, so a name from inside an archive is evidence
 *about* the archive rather than an identity the object carries. (That is also
 why a path-traversal entry name is reported as an anomaly instead of being
 sanitised: nothing here would have written it. See `kof_name_escapes` in
-`libkofeng/kofparsers/entryname.h`.)
+`libkofeng/kofcore/entryname.h`.)
 
 Every node in that tree is scanned in its own right. A module that targets ELF
 never sees the ZIP; a module that targets the unpacked image never sees the
@@ -93,8 +93,8 @@ line, along with the format version and the build stamp. That line is the
 authority; this page deliberately does not repeat the numbers.
 
 Container and executable formats are enumerated in
-`libkofeng/core/kofmod/kofsig.h` as `KOF_FMT_*`, and the parsers that back them
-in `libkofeng/kofparsers/kofformat.c`. See
+`libkofeng/kofcore/kofmod/kofsig.h` as `KOF_FMT_*`, and the parsers that back them
+in `libkofeng/analyzer/parsers/kofformat.c`. See
 [[Parsers and formats|Parsers-and-formats]].
 
 ## What this is not

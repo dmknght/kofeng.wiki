@@ -42,10 +42,28 @@ Then [[A quick look at kofviewer|A-quick-look-at-kofviewer]] and work through th
 | [[A sample with shellcode\|Shellcode-signatures]] | a payload carried in a variable |
 | [[A sample the emulator opened\|Emulator-recovered-objects]] | when nothing static can open it |
 
+**I want a rule that survives a rebuild.**
+A pattern rule matches bytes. Two measures do not:
+
+| | |
+|---|---|
+| [[Plague signatures\|Plague-signatures]] | how much of one declared block of code is here |
+| [[Overlord signatures\|Overlord-signatures]] | is this the same program as that one — shape, string set, call chain |
+
 **I want to understand the engine.**
-[[Architecture]] is the map. Every page under *Inside the engine* follows the
-same shape: the problem, the algorithm, the alternatives that were measured and
-rejected, and the cost.
+[[Architecture]] is the map, and [[Scan pipeline|Scan-pipeline]] is what happens
+to one object between arriving as bytes and producing a verdict. Every page
+under *Inside the engine* follows the same shape: the problem, the algorithm,
+the alternatives that were measured and rejected, and the cost.
+
+**I want to know why a rule did not fire on a file that contains its bytes.**
+Three pages, in this order: [[Scan pipeline|Scan-pipeline]] (preconditions, and
+that they are silent), [[Normalisation]] (the object a rule matched may be the
+*view*, not the file), and [[Caching]] (a file the run never opened).
+
+**I want to watch a machine rather than scan a tree.**
+[[Real-time collection|Real-time-collection]] — three collectors, what each one
+needs to be privileged for, and which parts are designed rather than built.
 
 **I want to write a module by hand.**
 [[Module anatomy|Module-anatomy]] — for heuristics, unpackers, and anything
@@ -56,7 +74,7 @@ needing logic between the searches.
 ## What this wiki assumes
 
 Pages cite the file that owns each fact, in the form
-`libkofeng/kofdb/kofpack.h`. **The source is authoritative.** Constants,
+`libkofeng/databases/kofpack.h`. **The source is authoritative.** Constants,
 enumerations and limits are not copied into these pages, because a number
 duplicated in prose has no compiler to keep it honest — the page names the
 header and lets you read the value there.

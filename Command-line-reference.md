@@ -133,7 +133,7 @@ How to read it:
   Subtype values deliberately collide between formats (an ELF subtype and a PE
   subtype can be the same number), so `ctx->subtype` is only safe to read once
   `target` has established which format this is. The order is documented at
-  `kof_module_precond` in `libkofeng/kofdb/kofdb.h`.
+  `kof_module_precond` in `libkofeng/databases/kofdb.h`.
 * In practice `target` still removes the bulk, because most modules do not apply
   to most formats — but that is an observation about databases, not a rule the
   engine relies on.

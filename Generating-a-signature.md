@@ -225,7 +225,7 @@ constraint is right only if the family really is one architecture.
  * Test sample: 793599165003c5f0cb774236db8c99554286b73d3b804b79f1f7b9864481f9fa
  * Researcher:  dmknght
  * Created 2026-08-31, updated 2026-08-31
- * Engine:      db format 1.0, module ABI 2
+ * Engine:      db format 2.0, module ABI 3
  */
 
 #include <kofmod/kofsig.h>

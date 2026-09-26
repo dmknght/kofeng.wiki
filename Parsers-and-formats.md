@@ -2,7 +2,7 @@
 
 ## One registry
 
-Every parser is a row in one table, `libkofeng/kofparsers/kofformat.c`, reached
+Every parser is a row in one table, `libkofeng/analyzer/parsers/kofformat.c`, reached
 through `kof_parser_list()`:
 
 ```c
@@ -35,6 +35,54 @@ the columns were added here.
 sits at a different place in every view struct, and reading it needs a cast that
 only the engine should be making.
 
+## What the registry holds
+
+`KOF_TARGET_LIST` in `kofmod/kofsig.h` is the vocabulary; a row in
+`kofformat.c` is the parser behind it.
+
+The **group** is for a menu or a summary — `kof_format_group_name` returns
+"Archives", "Documents", "Events". A rule does not declare one:
+`KOF_TARGET_FORMAT` names a format, and a rule that means two names two.
+
+| group | formats |
+|---|---|
+| `KOF_FGRP_EXEC` | `ELF`, `PE`, `MACHO` |
+| `KOF_FGRP_SCRIPT` | `SCRIPT`, `LNK` |
+| `KOF_FGRP_DOC` | `DOCOLE`, `DOCZIP`, `RTF`, `PDF`, `CHM` |
+| `KOF_FGRP_ARCHIVE` | `ZIP`, `TAR`, `GZIP`, `XZ`, `BZIP2`, `7Z`, `RAR`, `CAB`, `LHA`, `ARJ` |
+| `KOF_FGRP_TEXT` | `TEXT`, `REG` |
+| `KOF_FGRP_MEDIA` | `IMAGE`, `FONT` |
+| `KOF_FGRP_EVENT` | `AMSI`, `PROC` — not files at all |
+| `KOF_FGRP_RAW` | `UNKNOWN` — nothing claimed it |
+
+### Two formats that are parsed for where, not for what
+
+Neither `LNK` nor `REG` is executable, compressed, or interpreted as a language,
+so a scanner could search the whole file and be done. Both have a parser for the
+same reason: **where a string sits is the difference between a fact and a
+coincidence.**
+
+A `.lnk` is a small binary file whose payload is a command line. MS-SHLLINK
+gives it `COMMAND_LINE_ARGUMENTS`, and the shell runs that string — a shortcut
+targeting `powershell.exe` with eight kilobytes of base64 as its arguments is a
+complete delivery mechanism in 4 KB, and it matches no executable signature
+because it is not an executable. The arguments sit behind a variable-length
+shell item id list, which is exactly the kind of place a search over raw bytes
+reaches by accident or not at all.
+
+A `.reg` is the text form regedit imports and exports:
+
+```
+[HKEY_LOCAL_MACHINE\...\CurrentVersion\Run]
+"Updater"="C:\\Users\\Public\\x.exe"
+```
+
+The key path is what makes that persistence. A rule searching the whole file
+cannot say whether the path and the value belong together.
+
+`KOF_FMT_UNKNOWN` is a format like any other: a module may target it, which is
+how a rule reaches a carved run or a decoded blob that no parser claimed.
+
 ## Order is part of the contract
 
 Sniffs are **not mutually exclusive**. A self-extracting archive is a PE *and* a
@@ -64,11 +112,50 @@ parse.
 **anomalies** as it goes. This is the part worth understanding, because it is
 where the engine's heuristics get their evidence for free.
 
+### Script identification: precedence
+
+How a page is then cut into code and markup is in [[Scripts]].
+
+A script has no header, so the sniff is the identification. Line one and the
+body can each name a language; these are the rules that order them.
+
+| line one | body tag | result |
+|---|---|---|
+| shebang, known interpreter | none | the shebang's language |
+| shebang | tag naming a language, **in code** for that language | the tag's language and family |
+| shebang | tag naming a language, inside a string or comment | the shebang's language |
+| shebang | tag naming no language (`<%` with no directive) | the shebang's language |
+| shebang | inferred from keywords | the shebang's language |
+| none | tag or inference | whatever it names |
+
+Two consequences of the third and fourth rows: a wrapper — a shell script that
+carries a PHP payload — stays a shell script, and a tag that cannot name a
+language cannot unname one. `kof_lex_is_code_at` answers "in code", using the
+lexer of the language the shebang named, which is the only one known at that
+point.
+
+`#!` may be written without the bang. `#/usr/bin/perl` is read as a shebang only
+when the interpreter is one `kind_of_interp` knows and the `/` touches the `#` —
+`#` opens a comment in every language here, so neither condition can be dropped.
+
+#### Operators shared with POSIX `test`
+
+`-eq -ne -lt -gt -le -ge` are PowerShell comparisons and are also
+`[ "$n" -lt 10 ]`. One of them is not evidence on its own; `shell_test_operator`
+asks whether the operator is an argument to `[`, `[[` or `test `, which is how a
+shell spells it. The eight remaining PowerShell operators — `-match`,
+`-notmatch`, `-like`, `-notlike`, `-contains`, `-replace`, `-join`, `-split` —
+have no shell spelling and are not subject to that test.
+
+Requiring **two** shared operators is not equivalent and is wrong: a PowerShell
+file recognised by a single `-eq` is a real shape, pinned by
+`tests/unit/script_tagless.c`.
+
 ## Anomalies: evidence produced by work already being done
 
 A parser has to check a field before it can use it. Recording *why* a check
 failed costs one bit-set beyond the check itself. So the ELF parser publishes a
-64-bit anomaly word (`libkofeng/core/kofmod/elf.h`):
+64-bit anomaly word (`libkofeng/kofcore/kofmod/elf.h`):
 
 ```c
 KOF_ELF_ANOM_BAD_MAGIC
@@ -196,8 +283,8 @@ region that could not be described in full is never quietly searched in part.
 
 ## Adding a format
 
-1. Add a `KOF_FMT_*` value in `libkofeng/core/kofmod/kofsig.h`.
-2. Write the parser under `kofparsers/binaries/` or `kofparsers/containers/`,
+1. Add a `KOF_FMT_*` value in `libkofeng/kofcore/kofmod/kofsig.h`.
+2. Write the parser under `analyzer/parsers/binaries/` or `analyzer/parsers/containers/`,
    publishing: a view struct, `sniff`, `parse`, a region bit list with names, an
    anomaly enum with names, and an accessor for the anomaly word.
 3. Add one row **at the end** of the table in `kofformat.c` and bump
